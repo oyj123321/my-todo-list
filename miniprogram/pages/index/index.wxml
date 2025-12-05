@@ -1,0 +1,26 @@
+<view class="container">
+  <view class="title">我的待办</view>
+
+  <view class="input-group">
+    <input 
+      class="input" 
+      placeholder="输入要做的事..." 
+      value="{{inputValue}}" 
+      bindinput="onInput" 
+    />
+    <button class="btn-add" bindtap="addTodo">添加</button>
+  </view>
+
+  <view class="list-container">
+    <view 
+      class="list-item" 
+      wx:for="{{todoList}}" 
+      wx:key="index"
+      bindtap="deleteTodo" 
+      data-index="{{index}}"
+    >
+      {{index + 1}}. {{item}}
+    </view>
+  </view>
+
+</view>
