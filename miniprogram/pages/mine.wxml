@@ -1,0 +1,10 @@
+<view class="container">
+  <view class="profile-card">
+    <view class="avatar"></view>
+    <view class="nickname">我是开发者</view>
+  </view>
+  
+  <view class="stats">
+    <view>这里以后可以放任务统计</view>
+  </view>
+</view>

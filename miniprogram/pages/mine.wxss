@@ -1,0 +1,27 @@
+.container {
+  padding: 20px;
+}
+.profile-card {
+  background-color: #07c160;
+  padding: 30px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  color: white;
+}
+.avatar {
+  width: 60px;
+  height: 60px;
+  background-color: white;
+  border-radius: 50%; /* 圆形 */
+  margin-right: 15px;
+}
+.nickname {
+  font-size: 20px;
+  font-weight: bold;
+}
+.stats {
+  margin-top: 30px;
+  text-align: center;
+  color: #666;
+}

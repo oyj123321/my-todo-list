@@ -192,3 +192,17 @@ page {
   font-size: 16px;
   color: #333;
 }
+
+/* 已完成的任务样式 */
+.done {
+  color: #aaa;              /* 颜色变灰 */
+  text-decoration: line-through; /* 中间加一条横线 */
+}
+
+/* 放在 index.wxss 里 */
+.btn-mine {
+  margin-top: 30px;
+  background-color: white;
+  color: #333;
+  border: 1px solid #ddd;
+}

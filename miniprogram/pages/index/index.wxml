@@ -13,14 +13,15 @@
 
   <view class="list-container">
     <view 
-      class="list-item" 
+      class="list-item {{ item.completed ? 'done' : '' }}" 
       wx:for="{{todoList}}" 
       wx:key="index"
-      bindtap="deleteTodo" 
+      bindtap="toggleTodo" 
+      bindlongpress="deleteTodo"
       data-index="{{index}}"
     >
-      {{index + 1}}. {{item}}
+      {{index + 1}}. {{item.name}}
     </view>
   </view>
-
+  <button class="btn-mine" bindtap="goToMine">去个人中心</button>
 </view>
