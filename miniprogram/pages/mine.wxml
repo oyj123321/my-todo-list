@@ -5,6 +5,7 @@
   </view>
   
   <view class="stats">
-    <view>这里以后可以放任务统计</view>
+    <view class="stats-title">待办任务</view>
+    <view class="stats-number">{{pendingCount}}</view>
   </view>
-</view>
+  </view>
