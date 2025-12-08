@@ -5,7 +5,92 @@ Page({
     isUrgent: false,  // 【新增】暂存开关的状态（true是开，false是关）
     todoList: []      // 存放所有任务的“档案袋”列表
   },
+  // === 纯本地版 askAI 函数 ===
+  askAI() {
+    const goal = this.data.inputValue;
+    if (!goal) {
+      wx.showToast({ title: '先写个目标呀', icon: 'none' });
+      return;
+    }
 
+    wx.showLoading({ title: 'AI 思考中...', mask: true });
+
+    // ⚠️⚠️⚠️ 你的 DeepSeek Key
+    const MY_API_KEY = "sk-7087e0ee1cd647989442f2470f737f27"; 
+
+    const prompt = `请把目标“${goal}”拆解成3到5个一天内具体的执行步骤（如果一天做不完，设计为后面继续做）。
+    要求：
+    1. 直接返回一个 JSON 字符串数组。
+    2. 不要包含任何 markdown 标记或其他解释性文字。
+    3. 格式示例：["步骤1", "步骤2", "步骤3"]`;
+
+    wx.request({
+      url: 'https://api.deepseek.com/chat/completions',
+      method: 'POST',
+      header: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${MY_API_KEY}` 
+      },
+      data: {
+        model: "deepseek-chat", 
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.7
+      },
+      success: (res) => {
+        if (res.statusCode !== 200) {
+          wx.hideLoading();
+          wx.showModal({
+            title: '请求失败',
+            content: `错误代码：${res.statusCode}`,
+            showCancel: false
+          });
+          return;
+        }
+
+        try {
+          const aiText = res.data.choices[0].message.content;
+          const newTasksNames = JSON.parse(aiText);
+
+          // 1. 拿到当前内存里的列表
+          const list = this.data.todoList; 
+
+          // 2. 把新任务加进去
+          newTasksNames.forEach(taskName => {
+            list.push({
+              name: taskName,
+              completed: false,
+              isUrgent: false,
+              createTime: new Date().getTime() 
+            });
+          });
+
+          // 3. 更新屏幕 (View)
+          this.setData({
+            todoList: list,
+            inputValue: ''
+          });
+
+          // 4. 【关键修改】保存到本地缓存 (Storage)
+          // 这行代码的意思是：把最新的 list 列表，覆盖存入 'todo_data' 这个箱子里
+          // 这样下次打开小程序，只要读取 'todo_data'，数据就在！
+          wx.setStorageSync('myTodo', list);
+
+          wx.showToast({ title: '拆解并存档完成！', icon: 'success' });
+
+        } catch (error) {
+          console.error("解析失败", error);
+          wx.showToast({ title: 'AI 没听懂，重试一下', icon: 'none' });
+        }
+      },
+      fail: (err) => {
+        console.error("网络错误", err);
+        wx.showToast({ title: '网络开小差了', icon: 'none' });
+      },
+      complete: () => {
+        wx.hideLoading();
+      }
+    });
+  },
   // --- 2. 监听输入框 (View -> Logic) ---
   onInput(e) {
     this.setData({
