@@ -206,3 +206,16 @@ page {
   color: #333;
   border: 1px solid #ddd;
 }
+
+/* 开关容器的样式 */
+.switch-box {
+  display: flex;         /* 1. 开启弹性布局（为了让“紧急”和开关并排） */
+  align-items: center;   /* 2. 让文字和开关在垂直方向居中对齐 */
+  margin: 0 10px;        /* 3. 左右留出 10px 的空隙，不挤着 */
+}
+
+/* 如果你想调整“紧急”这两个字的大小或间距 */
+.switch-box text {
+  font-size: 14px;
+  margin-right: 5px;     /* 文字和开关之间留点缝 */
+}

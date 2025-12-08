@@ -1,19 +1,25 @@
 <view class="container">
   <view class="title">我的待办</view>
-
-  <view class="input-group">
+  
+  <view class="input-group"><!--这是输入区域的容器-->
     <input 
       class="input" 
       placeholder="输入要做的事..." 
       value="{{inputValue}}" 
       bindinput="onInput" 
     />
-    <button class="btn-add" bindtap="addTodo">添加</button>
+   <view class="switch-box">
+    <text>紧急</text>
+    <switch type="checkbox" checked="{{isUrgent}}" bindchange="onSwitchChange"/>
+   </view>
+
+   <button class="btn-add" bindtap="addTodo">添加</button>
   </view>
 
-  <view class="list-container">
+  <view class="list-container"> <!--这是每一个任务-->
     <view 
       class="list-item {{ item.completed ? 'done' : '' }}" 
+      style="{{ item.isUrgent ? 'color: red; font-weight: bold;' : '' }}"
       wx:for="{{todoList}}" 
       wx:key="index"
       bindtap="toggleTodo" 
