@@ -5,7 +5,20 @@ Page({
     isUrgent: false,  // 【新增】暂存开关的状态（true是开，false是关）
     todoList: []      // 存放所有任务的“档案袋”列表
   },
-
+// === 1. 新增：每次打开页面，去缓存读取数据 ===
+onShow: function () {
+  // 这里的 key 必须是你存的时候用的那个，我看你代码里用的是 'myTodo'
+  const localData = wx.getStorageSync('myTodo'); 
+  
+  // 如果仓库里有货，就摆出来
+  if (localData) {
+    this.setData({
+      todoList: localData
+    });
+    // ⚠️ 读出来后，立马算一下进度条，不然进度条是空的
+    this.calculateProgress(); 
+  }
+},
   // === 1. 新增：计算进度的函数 ===
   calculateProgress() {
     const list = this.data.todoList;
@@ -172,6 +185,10 @@ Page({
       inputValue: '',     // 清空输入框
       isUrgent: false     // 【体验优化】添加完后，自动把开关关掉
     });
+    // === 【一定要补上这一句】 ===
+    // 手动加完任务，也要存进保险箱！
+    wx.setStorageSync('myTodo', list); 
+    // ==========================
     this.calculateProgress();
   },
 
