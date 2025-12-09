@@ -5,6 +5,29 @@ Page({
     isUrgent: false,  // 【新增】暂存开关的状态（true是开，false是关）
     todoList: []      // 存放所有任务的“档案袋”列表
   },
+
+  // === 1. 新增：计算进度的函数 ===
+  calculateProgress() {
+    const list = this.data.todoList;
+    if (list.length === 0) {
+      this.setData({ finishedCount: 0, percent: 0 });
+      return;
+    }
+
+    // 核心逻辑：数一下 list 里有多少个 completed 为 true 的
+    // 这里用了 filter 方法，就像过滤网一样，只留下做完的任务
+    const doneItems = list.filter(item => item.completed);
+    const count = doneItems.length;
+
+    // 算百分比：(完成数 / 总数) * 100
+    // Math.round 是四舍五入取整
+    const per = Math.round((count / list.length) * 100);
+
+    this.setData({
+      finishedCount: count,
+      percent: per
+    });
+  },
   // === 纯本地版 askAI 函数 ===
   askAI() {
     const goal = this.data.inputValue;
@@ -18,7 +41,7 @@ Page({
     // ⚠️⚠️⚠️ 你的 DeepSeek Key
     const MY_API_KEY = "sk-7087e0ee1cd647989442f2470f737f27"; 
 
-    const prompt = `请把目标“${goal}”拆解成3到5个一天内具体的执行步骤并且附上每一个步骤大概花费的时间（如果一天做不完，设计为后面继续做）。
+    const prompt = `请把目标“${goal}”拆解成2到3个一天内具体的执行步骤并且附上每一个步骤大概花费的时间（如果一天做不完，提示明天大概的任务）。
     要求：
     1. 直接返回一个 JSON 字符串数组。
     2. 不要包含任何 markdown 标记或其他解释性文字。
@@ -90,12 +113,14 @@ Page({
         wx.hideLoading();
       }
     });
+    this.calculateProgress();
   },
   // --- 2. 监听输入框 (View -> Logic) ---
   onInput(e) {
     this.setData({
       inputValue: e.detail.value
     });
+    this.calculateProgress();
   },
 
   // --- 3. 【新增】监听紧急开关 (View -> Logic) ---
@@ -107,6 +132,7 @@ Page({
     this.setData({
       isUrgent: e.detail.value
     });
+    this.calculateProgress();
   },
 
   // --- 4. 添加任务核心逻辑 (Logic -> View) ---
@@ -146,6 +172,7 @@ Page({
       inputValue: '',     // 清空输入框
       isUrgent: false     // 【体验优化】添加完后，自动把开关关掉
     });
+    this.calculateProgress();
   },
 
 
@@ -183,7 +210,7 @@ Page({
     this.setData({
       todoList: list
     })
-    
+    this.calculateProgress();
     wx.setStorageSync('myTodo', list)
   },
 

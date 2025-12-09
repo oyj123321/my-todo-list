@@ -219,3 +219,30 @@ page {
   font-size: 14px;
   margin-right: 5px;     /* 文字和开关之间留点缝 */
 }
+
+/* 进度条容器 */
+.progress-box {
+  margin: 10px 20px;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 5px;
+}
+
+/* 进度条的灰色底槽 */
+.progress-bar-bg {
+  height: 10px;
+  background-color: #eee;
+  border-radius: 5px;
+  overflow: hidden; /* 这一句是为了让里面的圆角不溢出 */
+}
+
+/* 进度条的填充颜色（绿色） */
+.progress-bar-fill {
+  height: 100%;
+  background-color: #07c160; /* 微信绿 */
+  border-radius: 5px;
+  transition: width 0.3s ease; /* 让长度变化有动画，不生硬 */
+}

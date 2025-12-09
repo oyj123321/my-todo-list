@@ -1,39 +1,50 @@
 <view class="container">
   <view class="title">我的待办</view>
-  
-  <view class="input-group"><!--这是输入区域的容器-->
+
+  <view class="input-group">
     <input 
       class="input" 
       placeholder="输入要做的事..." 
       value="{{inputValue}}" 
       bindinput="onInput" 
     />
-   <view class="switch-box">
-    <text>紧急</text>
-    <switch type="checkbox" checked="{{isUrgent}}" bindchange="onSwitchChange"/>
-   </view>
+    
+    <view class="switch-box">
+      <text>紧急</text>
+      <switch type="checkbox" checked="{{isUrgent}}" bindchange="onSwitchChange"/>
+    </view>
 
-   <button class="btn-add" bindtap="addTodo">添加</button>
-   <button 
-    size="mini" 
-    type="primary" 
-    bindtap="askAI"
-    style="margin-left: 5px; background-color: #6a00ff;"
-  >✨AI拆解</button>
+    <button class="btn-add" bindtap="addTodo">添加</button>
+    <button 
+      class="btn-ai"
+      size="mini" 
+      type="primary" 
+      bindtap="askAI"
+      style="margin-left: 5px; background-color: #6a00ff;"
+    >✨AI拆解</button>
   </view>
 
-  <view class="list-container"> <!--这是每一个任务-->
-    <view 
-      class="list-item {{ item.completed ? 'done' : '' }}" 
-      style="{{ item.isUrgent ? 'color: red; font-weight: bold;' : '' }}"
-      wx:for="{{todoList}}" 
-      wx:key="index"
-      bindtap="toggleTodo" 
-      bindlongpress="deleteTodo"
-      data-index="{{index}}"
-    >
-      {{index + 1}}. {{item.name}}
+
+
+  <view class="list-container">
+    <block wx:for="{{todoList}}" wx:key="index">
+      <view 
+        class="list-item {{item.completed ? 'done' : ''}} {{item.isUrgent ? 'urgent-red' : ''}}"
+        bindtap="toggleTodo" 
+        bindlongpress="deleteTodo"
+        data-index="{{index}}"
+      >
+        <text>{{index + 1}}. {{item.name}}</text>
+      </view>
+    </block>
+  </view>
+
+  <view class="progress-box" wx:if="{{todoList.length > 0}}">
+    <view class="progress-text">已完成 {{finishedCount}} / {{todoList.length}}</view>
+    <view class="progress-bar-bg">
+      <view class="progress-bar-fill" style="width: {{percent}}%;"></view>
     </view>
   </view>
-  <button class="btn-mine" bindtap="goToMine">去个人中心</button>
+  
+  <button class="btn-mine" bindtap="goToMine" style="margin-top: 20px;">去个人中心</button>
 </view>
