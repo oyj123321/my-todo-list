@@ -1,37 +1,95 @@
-.container {
-  padding: 20px;
+/* mine.wxss */
+
+/* 1. 设置页面的整体背景色，让卡片显现出来 */
+page {
+  background-color: #f6f6f6;
 }
-.profile-card {
-  background-color: #07c160;
-  padding: 30px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  color: white;
+
+/* === 核心修复：头部区域 === */
+.header {
+  display: flex;           /* 关键：启用弹性布局，让子元素排排坐 */
+  align-items: center;     /* 关键：让它们在垂直方向上居中对齐，专治“歪了” */
+  padding: 20px 20px 0;    /* 给上面和左右留点空隙，下面贴着卡片 */
 }
+
+/* 头像容器（那个 emoji 的家） */
 .avatar {
+  font-size: 40px;         /* 控制 emoji 的大小 */
+  margin-right: 12px;      /* 给头像和文字之间留点呼吸的空间 */
+  
+  /* 可选：如果你想给头像加个圆形的底色，把下面注释打开 */
+  /*
   width: 60px;
   height: 60px;
-  background-color: white;
-  border-radius: 50%; /* 圆形 */
-  margin-right: 15px;
+  background-color: #fff;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  */
 }
+
+/* 昵称文字 */
 .nickname {
-  font-size: 20px;
-  font-weight: bold;
+  font-size: 20px;         /* 文字大一点 */
+  font-weight: bold;       /* 加粗，更有分量 */
+  color: #333;             /* 深灰色，比纯黑柔和 */
 }
-.stats {
-  margin-top: 30px;
+
+
+/* === 下面是你之前写好的卡片样式，我帮你保留了 === */
+.hero-card {
+  margin: 20px;
+  background-color: white;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.level-badge {
   text-align: center;
-  color: #666;
+  margin-bottom: 20px;
 }
-/* 加在 mine.wxss 最后面 */
-.stats-number {
-  font-size: 40px;
+.level-num {
+  font-size: 48px; /* 数字再大点更霸气 */
   font-weight: bold;
-  color: #07c160; /* 绿色 */
-  margin-top: 10px;
+  color: #faad14; 
+  display: block;
+  line-height: 1; /* 防止行高太大导致上下留白过多 */
 }
-.stats-title {
+.level-desc {
   font-size: 14px;
+  color: #888;
+  margin-top: 5px;
+  display: block;
+}
+
+.exp-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.progress-bg {
+  height: 14px; /* 进度条稍微厚一点点 */
+  background-color: #f0f0f0;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ffd591, #faad14); /* 给进度条来个渐变色，更高级 */
+  border-radius: 7px;
+  transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); /* 加上一个有弹性的动画效果 */
+}
+
+.stats-box {
+  text-align: center;
+  font-size: 14px;
+  color: #999;
+  margin-top: 20px;
 }

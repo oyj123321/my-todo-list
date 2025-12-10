@@ -1,21 +1,31 @@
 Page({
   data: {
-    pendingCount: 0 // 用来存“未完成”的数量
+    userInfo: {},   // 用户头像等
+    hero: {         // 🆕 英雄数据默认值
+      level: 1,
+      exp: 0,
+      maxExp: 100
+    }
   },
 
-  // ★ 关键点：使用 onShow 而不是 onLoad
-  // onShow 的意思是：只要这个页面“显示”出来了（不管是第一次进，还是从别的页面返回），我就执行。
   onShow() {
-    // 1. 从保险箱里取出所有的任务
-    const todos = wx.getStorageSync('myTodo') || []
+    // 1. 读取英雄数据
+    const stats = wx.getStorageSync('hero_stats') || { level: 1, exp: 0 };
     
-    // 2. 筛选出没做完的 (completed 是 false 的)
-    // .filter 是数组过滤方法，.length 是获取数量
-    const unfinished = todos.filter(item => item.completed === false).length
+    // 2. 算出当前升级需要多少经验 (等级 * 100)
+    const maxExp = stats.level * 100;
 
-    // 3. 更新到页面上
+    // 3. 更新数据到界面
     this.setData({
-      pendingCount: unfinished
-    })
-  }
+      hero: {
+        level: stats.level,
+        exp: stats.exp,
+        maxExp: maxExp,
+        // 算一下百分比，用来画进度条 (例如 50%)
+        percent: Math.round((stats.exp / maxExp) * 100)
+      }
+    });
+  },
+  
+  // ... 其他获取头像的代码保留即可 ...
 })

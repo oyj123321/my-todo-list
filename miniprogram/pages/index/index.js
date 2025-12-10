@@ -216,6 +216,41 @@ onShow: function () {
       }
     })
   },
+
+  // === 🆕 英雄系统：加经验逻辑 ===
+  addExp(isUrgent) {
+    // 1. 读取存档（默认是 Lv.1, 0经验）
+    let stats = wx.getStorageSync('hero_stats') || { level: 1, exp: 0 };
+
+    // 2. 算分：紧急+20，普通+10
+    const gain = isUrgent ? 20 : 10;
+    stats.exp += gain;
+
+    // 3. 判定升级：门槛 = 等级 * 100 (Lv.1要100分升级)
+    const needExp = stats.level * 100;
+    let isLevelUp = false;
+
+    if (stats.exp >= needExp) {
+      stats.level += 1;       // 升级！
+      stats.exp -= needExp;   // 扣掉升级消耗的经验
+      isLevelUp = true;
+    }
+
+    // 4. 存档
+    wx.setStorageSync('hero_stats', stats);
+
+    // 5. 提示反馈
+    if (isLevelUp) {
+      wx.showModal({
+        title: '🎉 恭喜升级！',
+        content: `你现在的等级是 Lv.${stats.level}`,
+        showCancel: false
+      });
+    } else {
+      wx.showToast({ title: `经验 +${gain}`, icon: 'none' });
+    }
+  },
+
   // 点击切换“完成/未完成”状态
   toggleTodo(e) {
     const index = e.currentTarget.dataset.index
@@ -223,7 +258,13 @@ onShow: function () {
 
     // 取反：如果是 true 变 false，是 false 变 true
     list[index].completed = !list[index].completed
-
+    
+    // === 🆕 这里是修改点 ===
+    // 如果是“变成了完成状态”，就加经验
+    if (list[index].completed) {
+      this.addExp(list[index].isUrgent); 
+    }
+    // ======================
     this.setData({
       todoList: list
     })

@@ -1,11 +1,30 @@
 <view class="container">
-  <view class="profile-card">
-    <view class="avatar"></view>
-    <view class="nickname">我是开发者</view>
-  </view>
   
-  <view class="stats">
-    <view class="stats-title">待办任务</view>
-    <view class="stats-number">{{pendingCount}}</view>
+  <view class="header">
+    <view class="avatar">🦸‍♂️</view> 
+    <text class="nickname">我的英雄档案</text>
   </view>
+
+  <view class="hero-card">
+    <view class="level-badge">
+      <text class="level-num">Lv.{{hero.level}}</text>
+      <text class="level-desc">初级执行官</text>
+    </view>
+
+    <view class="exp-section">
+      <view class="exp-info">
+        <text>经验值</text>
+        <text>{{hero.exp}} / {{hero.maxExp}}</text>
+      </view>
+      
+      <view class="progress-bg">
+        <view class="progress-fill" style="width: {{hero.percent}}%;"></view>
+      </view>
+    </view>
   </view>
+
+  <view class="stats-box">
+    <text>继续加油，下一级需要 {{hero.maxExp - hero.exp}} 点经验！</text>
+  </view>
+
+</view>
