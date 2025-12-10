@@ -246,3 +246,9 @@ page {
   border-radius: 5px;
   transition: width 0.3s ease; /* 让长度变化有动画，不生硬 */
 }
+
+/* ✅ 检查有没有这段 */
+.urgent-red {
+  color: #ff4d4f; /* 红色 */
+  font-weight: bold;
+}
