@@ -27,4 +27,9 @@
     <text>继续加油，下一级需要 {{hero.maxExp - hero.exp}} 点经验！</text>
   </view>
 
+  <view class="todo-status">
+    <text>{{todoMessage}}</text>
+    <text wx:if="{{pendingCount > 0}}">（未完成：{{pendingCount}} / 总计：{{totalCount}}）</text>
+  </view>
+
 </view>
