@@ -1,19 +1,26 @@
+import * as db from '../../utils/db.js';
+
+
+
 Page({
   // --- 1. 数据中心 (Model) ---
   data: {
     inputValue: '',   // 暂存输入框里的文字
     isUrgent: false,  // 【新增】暂存开关的状态（true是开，false是关）
-    todoList: []      // 存放所有任务的“档案袋”列表
+    todoList: [],     // 存放所有任务的“档案袋”列表
+    finishedCount: 0, // 完成数量
+    percent: 0        // 完成进度百分比
   },
 // === 1. 新增：每次打开页面，去缓存读取数据 ===
 onShow: function () {
   // 这里的 key 必须是你存的时候用的那个，我看你代码里用的是 'myTodo'
-  const localData = wx.getStorageSync('myTodo'); 
+  const list = db.getTodoList();
+ 
   
   // 如果仓库里有货，就摆出来
-  if (localData) {
+  if (list && list.length) {
     this.setData({
-      todoList: localData
+      todoList: list
     });
     // ⚠️ 读出来后，立马算一下进度条，不然进度条是空的
     this.calculateProgress(); 
@@ -109,7 +116,8 @@ onShow: function () {
           // 4. 【关键修改】保存到本地缓存 (Storage)
           // 这行代码的意思是：把最新的 list 列表，覆盖存入 'todo_data' 这个箱子里
           // 这样下次打开小程序，只要读取 'todo_data'，数据就在！
-          wx.setStorageSync('myTodo', list);
+          db.saveTodoList(list);
+
 
           wx.showToast({ title: '拆解并存档完成！', icon: 'success' });
 
@@ -187,7 +195,7 @@ onShow: function () {
     });
     // === 【一定要补上这一句】 ===
     // 手动加完任务，也要存进保险箱！
-    wx.setStorageSync('myTodo', list); 
+    db.saveTodoList(list);
     // ==========================
     this.calculateProgress();
   },
@@ -211,45 +219,13 @@ onShow: function () {
           })
 
           // 更新保险箱
-          wx.setStorageSync('myTodo', list) 
+          db.saveTodoList(list);
         }
       }
     })
   },
 
-  // === 🆕 英雄系统：加经验逻辑 ===
-  addExp(isUrgent) {
-    // 1. 读取存档（默认是 Lv.1, 0经验）
-    let stats = wx.getStorageSync('hero_stats') || { level: 1, exp: 0 };
 
-    // 2. 算分：紧急+20，普通+10
-    const gain = isUrgent ? 20 : 10;
-    stats.exp += gain;
-
-    // 3. 判定升级：门槛 = 等级 * 100 (Lv.1要100分升级)
-    const needExp = stats.level * 100;
-    let isLevelUp = false;
-
-    if (stats.exp >= needExp) {
-      stats.level += 1;       // 升级！
-      stats.exp -= needExp;   // 扣掉升级消耗的经验
-      isLevelUp = true;
-    }
-
-    // 4. 存档
-    wx.setStorageSync('hero_stats', stats);
-
-    // 5. 提示反馈
-    if (isLevelUp) {
-      wx.showModal({
-        title: '🎉 恭喜升级！',
-        content: `你现在的等级是 Lv.${stats.level}`,
-        showCancel: false
-      });
-    } else {
-      wx.showToast({ title: `经验 +${gain}`, icon: 'none' });
-    }
-  },
 
   // 点击切换“完成/未完成”状态
   toggleTodo(e) {
@@ -262,14 +238,14 @@ onShow: function () {
     // === 🆕 这里是修改点 ===
     // 如果是“变成了完成状态”，就加经验
     if (list[index].completed) {
-      this.addExp(list[index].isUrgent); 
+      db.addExp(list[index].isUrgent); 
     }
     // ======================
     this.setData({
       todoList: list
     })
     this.calculateProgress();
-    wx.setStorageSync('myTodo', list)
+    db.saveTodoList(list);
   },
 
 // ... 前面是 toggleTodo ...

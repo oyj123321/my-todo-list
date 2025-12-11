@@ -1,3 +1,5 @@
+import * as db from '../utils/db.js';
+
 Page({
   data: {
     userInfo: {},   // 用户头像等
@@ -10,7 +12,7 @@ Page({
 
   onShow() {
     // 1. 读取英雄数据
-    const stats = wx.getStorageSync('hero_stats') || { level: 1, exp: 0 };
+    const stats = db.getHeroStats();
     
     // 2. 算出当前升级需要多少经验 (等级 * 100)
     const maxExp = stats.level * 100;
@@ -26,6 +28,5 @@ Page({
       }
     });
   },
-  
-  // ... 其他获取头像的代码保留即可 ...
+
 })
