@@ -2,7 +2,8 @@
   "pages": [
     "pages/index/index",
     "pages/example/index",
-    "pages/mine"
+    "pages/mine",
+    "pages/rank/rank"
   ],
   "window": {
     "backgroundColor": "#F6F6F6",

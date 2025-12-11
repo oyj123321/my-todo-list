@@ -46,5 +46,8 @@
     </view>
   </view>
   
-  <button class="btn-mine" bindtap="goToMine" style="margin-top: 20px;">去个人中心</button>
+  <view class="nav-buttons">
+    <button class="btn-mine" bindtap="goToMine">去个人中心</button>
+    <button class="btn-rank" bindtap="goRank">排行榜</button>
+  </view>
 </view>

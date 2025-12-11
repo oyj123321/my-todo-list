@@ -48,3 +48,19 @@ export function addExp(isUrgent) {
 
   return { stats, gain, levelUp };
 }
+
+// 获取排行榜数据（当前版本：本地 + 模拟数据）
+export function getRankList() {
+  const me = getHeroStats();
+  const mock = [
+    { nickname: '小红', avatar: 'https://dummyimage.com/80x80/ff9800/ffffff&text=红', level: 4, exp: 10 },
+    { nickname: '小蓝', avatar: 'https://dummyimage.com/80x80/2196f3/ffffff&text=蓝', level: 3, exp: 50 }
+  ];
+  mock.push({ nickname: '我', avatar: 'https://dummyimage.com/80x80/4caf50/ffffff&text=我', level: me.level, exp: me.exp });
+  // 排名规则：等级优先，其次经验
+  mock.sort((a, b) => {
+    if (b.level !== a.level) return b.level - a.level;
+    return b.exp - a.exp;
+  });
+  return mock;
+}

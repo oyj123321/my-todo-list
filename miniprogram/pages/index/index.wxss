@@ -200,11 +200,30 @@ page {
 }
 
 /* 放在 index.wxss 里 */
-.btn-mine {
+.nav-buttons {
+  display: flex;
+  gap: 16rpx;
   margin-top: 30px;
-  background-color: white;
+  width: 100%;
+}
+
+.btn-mine,
+.btn-rank {
+  flex: 1;
+  padding: 12px 0;
+  border-radius: 10rpx;
+}
+
+.btn-mine {
+  background-color: #fff;
   color: #333;
   border: 1px solid #ddd;
+}
+
+.btn-rank {
+  background-color: #6a00ff;
+  color: #fff;
+  border: 1px solid #6a00ff;
 }
 
 /* 开关容器的样式 */

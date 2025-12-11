@@ -255,5 +255,12 @@ onShow: function () {
     wx.navigateTo({
       url: '/pages/mine',
     })
+  },
+
+  // 跳转到排行榜
+  goRank() {
+    wx.navigateTo({
+      url: '/pages/rank/rank',
+    })
   }
 })
