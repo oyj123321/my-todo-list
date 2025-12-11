@@ -1,0 +1,24 @@
+<view class="friends-container">
+  <view class="title">好友列表</view>
+
+  <view class="add-box">
+    <input class="uid-input" placeholder="输入好友UID" value="{{uidInput}}" bindinput="onInput" />
+    <button class="btn-add" type="primary" bindtap="addFriend">添加好友</button>
+  </view>
+
+  <block wx:if="{{friends.length === 0}}">
+    <view class="empty">暂无好友，先添加一个吧</view>
+  </block>
+
+  <block wx:for="{{friends}}" wx:key="uid">
+    <view class="friend-item">
+      <image class="avatar" src="{{item.avatar}}"></image>
+      <view class="info">
+        <view class="name">{{item.nickname}} (UID: {{item.uid}})</view>
+        <view class="detail">Lv.{{item.level}} · EXP {{item.exp}}</view>
+      </view>
+      <button class="btn-delete" size="mini" bindtap="removeFriend" data-uid="{{item.uid}}">删除</button>
+    </view>
+  </block>
+</view>
+

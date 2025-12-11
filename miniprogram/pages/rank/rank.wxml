@@ -1,5 +1,12 @@
 <view class="rank-container">
   <view class="title">排行榜</view>
+
+  <view class="tabs">
+    <view class="tab {{tab === 'global' ? 'active' : ''}}" data-tab="global" bindtap="switchTab">全局榜</view>
+    <view class="tab {{tab === 'friends' ? 'active' : ''}}" data-tab="friends" bindtap="switchTab">好友榜</view>
+    <button class="btn-friends" size="mini" bindtap="goFriends">管理好友</button>
+  </view>
+
   <block wx:for="{{rankList}}" wx:key="index">
     <view class="rank-item">
       <view class="rank-num">{{index + 1}}</view>

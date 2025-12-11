@@ -3,7 +3,8 @@
     "pages/index/index",
     "pages/example/index",
     "pages/mine",
-    "pages/rank/rank"
+    "pages/rank/rank",
+    "pages/friends/friends"
   ],
   "window": {
     "backgroundColor": "#F6F6F6",
