@@ -106,3 +106,82 @@ page {
   flex-direction: column;
   gap: 6px;
 }
+
+/* 🆕 VIP和游戏币卡片 */
+.vip-coins-card {
+  margin: 20px;
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vip-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vip-icon {
+  font-size: 32px;
+}
+
+.vip-text {
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffd700;
+}
+
+.coins-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coins-icon {
+  font-size: 28px;
+}
+
+.coins-text {
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.ai-usage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.ai-label {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.ai-value {
+  font-size: 14px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.shop-btn {
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  font-size: 14px;
+  margin-top: 4px;
+}

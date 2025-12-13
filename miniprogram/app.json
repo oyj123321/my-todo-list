@@ -4,7 +4,8 @@
     "pages/example/index",
     "pages/mine",
     "pages/rank/rank",
-    "pages/friends/friends"
+    "pages/friends/friends",
+    "pages/shop/shop"
   ],
   "window": {
     "backgroundColor": "#F6F6F6",

@@ -1,0 +1,66 @@
+<view class="shop-container">
+  <view class="header">
+    <view class="coins-display">
+      <text class="coins-label">💰 游戏币</text>
+      <text class="coins-value">{{coins}}</text>
+    </view>
+    <view class="vip-badge" wx:if="{{vipStatus.isVip}}">
+      <text>{{vipStatus.isPermanent ? '👑 永久VIP' : '⭐ VIP'}}</text>
+    </view>
+  </view>
+
+  <view class="title">商城</view>
+  <view class="tip">完成任务可获得游戏币，升级也有奖励。达到Lv.10自动获得永久VIP！</view>
+
+  <!-- 🆕 游戏币充值区域 -->
+  <view class="recharge-section">
+    <view class="section-title">💰 游戏币充值（1元=1币）</view>
+    <view class="recharge-options">
+      <view 
+        class="recharge-item" 
+        wx:for="{{rechargeOptions}}" 
+        wx:key="amount"
+        bindtap="rechargeCoins"
+        data-option="{{item}}"
+      >
+        <view class="recharge-amount">¥{{item.amount}}</view>
+        <view class="recharge-coins">
+          <text class="coins-main">{{item.coins + item.bonus}}</text>
+          <text class="coins-unit">币</text>
+        </view>
+        <view class="recharge-bonus" wx:if="{{item.bonus > 0}}">送{{item.bonus}}币</view>
+        <view class="recharge-desc">{{item.desc}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- VIP商品区域 -->
+  <view class="section-title">👑 VIP会员</view>
+  <view class="products">
+    <view 
+      class="product-item {{vipStatus.isPermanent && item.type === 'vip_permanent' ? 'disabled' : ''}}" 
+      wx:for="{{products}}" 
+      wx:key="id"
+    >
+      <view class="product-icon">{{item.icon}}</view>
+      <view class="product-info">
+        <view class="product-name">{{item.name}}</view>
+        <view class="product-desc">{{item.desc}}</view>
+        <view class="product-days" wx:if="{{item.days}}">有效期：{{item.days}}</view>
+      </view>
+      <view class="product-price">
+        <text class="price-value">{{item.price}}</text>
+        <text class="price-unit">币</text>
+      </view>
+      <button 
+        class="buy-btn {{vipStatus.isPermanent && item.type === 'vip_permanent' ? 'disabled' : (coins >= item.price ? '' : 'insufficient')}}"
+        bindtap="buyProduct"
+        data-product="{{item}}"
+        disabled="{{vipStatus.isPermanent && item.type === 'vip_permanent'}}"
+      >
+        {{vipStatus.isPermanent && item.type === 'vip_permanent' ? '已拥有' : (coins >= item.price ? '购买' : '币不足')}}
+      </button>
+    </view>
+  </view>
+</view>
+

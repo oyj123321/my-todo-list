@@ -56,6 +56,46 @@ onShow: function () {
       return;
     }
 
+    // 🆕 权限检查：每月5次免费，VIP无限，超出后10币/次
+    const permission = db.checkAIPermission();
+    if (!permission.ok) {
+      wx.showModal({
+        title: '使用受限',
+        content: permission.message + '，是否前往商城？',
+        confirmText: '去商城',
+        cancelText: '取消',
+        success: (res) => {
+          if (res.confirm) {
+            wx.navigateTo({ url: '/pages/shop/shop' });
+          }
+        }
+      });
+      return;
+    }
+
+    // 显示使用提示
+    let usageTip = '';
+    if (permission.method === 'vip') {
+      usageTip = 'VIP用户免费使用';
+    } else if (permission.method === 'free') {
+      usageTip = `免费使用（本月剩余 ${permission.remaining} 次）`;
+    } else if (permission.method === 'coins') {
+      usageTip = `将扣除 ${permission.cost} 游戏币`;
+    }
+    
+    if (usageTip) {
+      wx.showToast({ title: usageTip, icon: 'none', duration: 1500 });
+    }
+
+    // 如果不是VIP且不是免费，扣除游戏币
+    if (permission.method === 'coins') {
+      const result = db.spendCoins(permission.cost);
+      if (!result.ok) {
+        wx.showToast({ title: result.message, icon: 'none' });
+        return;
+      }
+    }
+
     wx.showLoading({ title: 'AI 思考中...', mask: true });
 
     // ⚠️⚠️⚠️ 你的 DeepSeek Key
@@ -118,6 +158,8 @@ onShow: function () {
           // 这样下次打开小程序，只要读取 'todo_data'，数据就在！
           db.saveTodoList(list);
 
+          // 🆕 记录AI使用次数
+          db.recordAIUsage();
 
           wx.showToast({ title: '拆解并存档完成！', icon: 'success' });
 

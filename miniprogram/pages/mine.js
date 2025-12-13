@@ -10,7 +10,10 @@ Page({
     },
     todoMessage: '加载中...',
     pendingCount: 0,
-    totalCount: 0
+    totalCount: 0,
+    vipStatus: { isVip: false, isPermanent: false },  // 🆕 VIP状态
+    coins: 0,        // 🆕 游戏币
+    aiRemaining: 0   // 🆕 AI剩余次数
   },
 
   onShow() {
@@ -24,7 +27,22 @@ Page({
     // 2. 算出当前升级需要多少经验 (等级 * 100)
     const maxExp = stats.level * 100;
 
-    // 3. 更新数据到界面
+    // 3. 🆕 读取用户信息（VIP和游戏币）
+    const userInfo = db.getUserInfo();
+    const vipStatus = db.checkVipStatus();
+    const aiPermission = db.checkAIPermission();
+    
+    // 计算AI剩余次数
+    let aiRemaining = 0;
+    if (vipStatus.isVip) {
+      aiRemaining = -1; // -1表示无限
+    } else if (aiPermission.ok && aiPermission.method === 'free') {
+      aiRemaining = aiPermission.remaining;
+    } else {
+      aiRemaining = 0;
+    }
+
+    // 4. 更新数据到界面
     this.setData({
       hero: {
         level: stats.level,
@@ -35,7 +53,17 @@ Page({
       },
       todoMessage,
       pendingCount: pending,
-      totalCount: total
+      totalCount: total,
+      vipStatus: vipStatus,
+      coins: userInfo.coins || 0,
+      aiRemaining: aiRemaining
+    });
+  },
+
+  // 🆕 跳转到商城
+  goToShop() {
+    wx.navigateTo({
+      url: '/pages/shop/shop'
     });
   },
 

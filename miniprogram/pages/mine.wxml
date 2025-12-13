@@ -32,4 +32,27 @@
     <text wx:if="{{pendingCount > 0}}">（未完成：{{pendingCount}} / 总计：{{totalCount}}）</text>
   </view>
 
+  <!-- 🆕 VIP和游戏币显示 -->
+  <view class="vip-coins-card">
+    <view class="info-row">
+      <view class="vip-section" wx:if="{{vipStatus.isVip}}">
+        <text class="vip-icon">{{vipStatus.isPermanent ? '👑' : '⭐'}}</text>
+        <text class="vip-text">{{vipStatus.isPermanent ? '永久VIP' : 'VIP会员'}}</text>
+      </view>
+      <view class="coins-section">
+        <text class="coins-icon">💰</text>
+        <text class="coins-text">{{coins}} 游戏币</text>
+      </view>
+    </view>
+    <view class="ai-usage" wx:if="{{!vipStatus.isVip}}">
+      <text class="ai-label">✨ AI拆解：</text>
+      <text class="ai-value">本月剩余 {{aiRemaining}} 次免费</text>
+    </view>
+    <view class="ai-usage" wx:else>
+      <text class="ai-label">✨ AI拆解：</text>
+      <text class="ai-value vip-text">VIP无限使用</text>
+    </view>
+    <button class="shop-btn" bindtap="goToShop">前往商城</button>
+  </view>
+
 </view>
