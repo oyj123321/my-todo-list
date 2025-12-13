@@ -9,7 +9,9 @@ Page({
     isUrgent: false,  // 【新增】暂存开关的状态（true是开，false是关）
     todoList: [],     // 存放所有任务的“档案袋”列表
     finishedCount: 0, // 完成数量
-    percent: 0        // 完成进度百分比
+    percent: 0,       // 完成进度百分比
+    showReward: false, // 是否显示奖励提示
+    rewardInfo: null   // 奖励信息
   },
 // === 1. 新增：每次打开页面，去缓存读取数据 ===
 onShow: function () {
@@ -277,10 +279,33 @@ onShow: function () {
     // 取反：如果是 true 变 false，是 false 变 true
     list[index].completed = !list[index].completed
     
-    // === 🆕 这里是修改点 ===
-    // 如果是“变成了完成状态”，就加经验
+    // === 🆕 如果是“变成了完成状态”，就加经验并显示提示 ===
     if (list[index].completed) {
-      db.addExp(list[index].isUrgent); 
+      const result = db.addExp(list[index].isUrgent);
+      
+      // 如果升级了，显示升级提示
+      if (result.levelUp) {
+        const coinReward = (result.stats.level - 1) * 10 + 10;
+        const totalCoins = result.coinGain + coinReward;
+        this.showRewardToast({
+          title: '🎉 升级到 Lv.' + result.stats.level + '！',
+          rewards: [
+            { icon: '⭐', text: `+${result.gain} 经验` },
+            { icon: '💰', text: `+${totalCoins} 游戏币` },
+            { icon: '🎁', text: `升级奖励 +${coinReward} 币` }
+          ]
+        });
+      } else {
+        // 没升级，显示经验增加提示
+        const urgentText = list[index].isUrgent ? '紧急任务' : '普通任务';
+        this.showRewardToast({
+          title: '✅ ' + urgentText + '完成！',
+          rewards: [
+            { icon: '⭐', text: `+${result.gain} 经验` },
+            { icon: '💰', text: `+${result.coinGain} 游戏币` }
+          ]
+        });
+      }
     }
     // ======================
     this.setData({
@@ -304,5 +329,26 @@ onShow: function () {
     wx.navigateTo({
       url: '/pages/rank/rank',
     })
+  },
+
+  // 🆕 显示奖励提示
+  showRewardToast(rewardInfo) {
+    this.setData({
+      rewardInfo: rewardInfo,
+      showReward: true
+    });
+    
+    // 3秒后自动隐藏
+    setTimeout(() => {
+      this.setData({
+        showReward: false
+      });
+      // 延迟清除数据，等待动画完成
+      setTimeout(() => {
+        this.setData({
+          rewardInfo: null
+        });
+      }, 300);
+    }, 3000);
   }
 })

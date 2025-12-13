@@ -1,21 +1,46 @@
 /**index.wxss**/
 
 page {
-  padding-top: 54rpx;
   background-color: #f6f6f6;
-  padding-bottom: 60rpx;
+  padding-bottom: 120rpx; /* 为底部导航留空间 */
 }
 
 .container {
   font-family: PingFang SC;
+  padding: 30rpx 30rpx 0;
+}
+
+/* 标题区域 */
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30rpx;
 }
 
 .title {
   font-family: PingFang SC;
-  font-weight: 500;
+  font-weight: bold;
   color: #000000;
-  font-size: 44rpx;
-  margin-bottom: 40rpx;
+  font-size: 48rpx;
+}
+
+.progress-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.progress-num {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #07c160;
+}
+
+.progress-label {
+  font-size: 22rpx;
+  color: #888;
+  margin-top: 4rpx;
 }
 .function_title {
   font-family: PingFang SC;
@@ -153,121 +178,313 @@ page {
   margin-bottom: 30px;   /* 和下面拉开距离 */
 }
 
-/* 输入区域：使用 Flex 布局让输入框和按钮横向排列 */
-.input-group {
-  display: flex;         /* 开启 Flex 布局 */
-  align-items: center;   /* 垂直居中对齐 */
+/* 输入区域 - 突出主功能 */
+.input-section {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
 }
 
-/* 输入框样式 */
-.input {
-  border: 1px solid #ddd; /* 浅灰色边框 */
-  padding: 10px;          /* 内边距 */
-  border-radius: 5px;     /* 圆角 */
-  flex: 1;                /* 关键：自动占满剩余空间 */
-  margin-right: 10px;     /* 和按钮保持距离 */
+.input-wrapper {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
 }
 
-/* 按钮样式 */
-.btn-add {
-  background-color: #07c160; /* 微信经典的绿色 */
-  color: white;              /* 文字白色 */
-  font-size: 14px;           /* 文字大小 */
-  padding: 8px 15px;         /* 按钮内边距 */
-  border-radius: 5px;
-  width: auto !important;    /* 强制去掉默认宽度限制 */
+.input-main {
+  flex: 1;
+  height: 88rpx;
+  background: #f6f6f6;
+  border: 2rpx solid #e5e5e5;
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  color: #333;
+}
+
+.input-main:focus {
+  border-color: #07c160;
+  background: #fff;
+}
+
+.btn-add-main {
+  width: 140rpx;
+  height: 88rpx;
+  background: linear-gradient(135deg, #07c160 0%, #06ad56 100%);
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: bold;
+  border-radius: 12rpx;
+  border: none;
+  box-shadow: 0 4rpx 12rpx rgba(7, 193, 96, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.input-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 /* ...你之前的代码... */
 
-/* 下面是新增的列表样式 */
+/* 待办列表 - 主要区域 */
 .list-container {
-  margin-top: 20px;
   width: 100%;
 }
 
 .list-item {
-  padding: 15px;
-  border-bottom: 1px solid #eee; /* 每行下面由一条淡淡的线 */
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  padding: 28rpx 24rpx;
+  background: #fff;
+  border-radius: 16rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  transition: all 0.2s;
+}
+
+.list-item:active {
+  background: #f8f8f8;
+  transform: scale(0.98);
+}
+
+.item-checkbox {
+  margin-right: 20rpx;
+}
+
+.checkbox {
+  width: 44rpx;
+  height: 44rpx;
+  border: 3rpx solid #ddd;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  transition: all 0.2s;
+}
+
+.checkbox.checked {
+  background: #07c160;
+  border-color: #07c160;
+}
+
+.checkmark {
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: bold;
+}
+
+.item-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.item-text {
+  font-size: 30rpx;
   color: #333;
+  flex: 1;
+}
+
+.item-urgent-tag {
+  padding: 4rpx 12rpx;
+  background: #fff1f0;
+  color: #ff4d4f;
+  font-size: 20rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid #ffccc7;
 }
 
 /* 已完成的任务样式 */
-.done {
-  color: #aaa;              /* 颜色变灰 */
-  text-decoration: line-through; /* 中间加一条横线 */
+.list-item.done .item-text {
+  color: #999;
+  text-decoration: line-through;
 }
 
-/* 放在 index.wxss 里 */
-.nav-buttons {
+.list-item.done .checkbox {
+  background: #e5e5e5;
+  border-color: #e5e5e5;
+}
+
+/* 紧急任务 */
+.list-item.urgent {
+  border-left: 6rpx solid #ff4d4f;
+}
+
+/* 空状态 */
+.empty-state {
   display: flex;
-  gap: 16rpx;
-  margin-top: 30px;
-  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
 }
 
-.btn-mine,
-.btn-rank {
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 24rpx;
+  opacity: 0.3;
+}
+
+.empty-text {
+  font-size: 32rpx;
+  color: #999;
+  margin-bottom: 12rpx;
+}
+
+.empty-tip {
+  font-size: 26rpx;
+  color: #bbb;
+}
+
+/* 底部导航 - 轻量化设计 */
+.nav-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: #fff;
+  border-top: 1rpx solid #e5e5e5;
+  padding: 16rpx 0;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.04);
+  z-index: 100;
+}
+
+.nav-item {
   flex: 1;
-  padding: 12px 0;
-  border-radius: 10rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 12rpx 0;
 }
 
-.btn-mine {
-  background-color: #fff;
-  color: #333;
-  border: 1px solid #ddd;
+.nav-icon {
+  font-size: 44rpx;
 }
 
-.btn-rank {
-  background-color: #6a00ff;
+.nav-text {
+  font-size: 22rpx;
+  color: #666;
+}
+
+/* 自定义奖励提示 */
+.reward-toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  opacity: 0;
+  z-index: 9999;
+  pointer-events: none;
+  transition: all 0.3s ease;
+}
+
+.reward-toast.show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+.toast-content {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 24rpx;
+  padding: 40rpx 50rpx;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.3);
+  min-width: 500rpx;
+  max-width: 600rpx;
+}
+
+.toast-title {
+  font-size: 36rpx;
+  font-weight: bold;
   color: #fff;
-  border: 1px solid #6a00ff;
+  text-align: center;
+  margin-bottom: 30rpx;
 }
 
-/* 开关容器的样式 */
+.toast-rewards {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.reward-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 20rpx;
+  border-radius: 16rpx;
+  backdrop-filter: blur(10rpx);
+}
+
+.reward-icon {
+  font-size: 40rpx;
+}
+
+.reward-text {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #fff;
+  flex: 1;
+  text-align: left;
+}
+
+/* 开关容器 */
 .switch-box {
-  display: flex;         /* 1. 开启弹性布局（为了让“紧急”和开关并排） */
-  align-items: center;   /* 2. 让文字和开关在垂直方向居中对齐 */
-  margin: 0 10px;        /* 3. 左右留出 10px 的空隙，不挤着 */
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
-/* 如果你想调整“紧急”这两个字的大小或间距 */
-.switch-box text {
-  font-size: 14px;
-  margin-right: 5px;     /* 文字和开关之间留点缝 */
+.switch-label {
+  font-size: 26rpx;
+  color: #666;
 }
 
-/* 进度条容器 */
+/* AI按钮 - 次要功能 */
+.btn-ai-secondary {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx 24rpx;
+  background: #f0f0ff;
+  color: #6a00ff;
+  border: 1rpx solid #e0e0ff;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+}
+
+.ai-icon {
+  font-size: 28rpx;
+}
+
+/* 进度条 */
 .progress-box {
-  margin: 10px 20px;
+  margin-bottom: 24rpx;
 }
 
-.progress-text {
-  font-size: 12px;
-  color: #888;
-  margin-bottom: 5px;
-}
-
-/* 进度条的灰色底槽 */
 .progress-bar-bg {
-  height: 10px;
-  background-color: #eee;
-  border-radius: 5px;
-  overflow: hidden; /* 这一句是为了让里面的圆角不溢出 */
+  height: 12rpx;
+  background-color: #e5e5e5;
+  border-radius: 6rpx;
+  overflow: hidden;
 }
 
-/* 进度条的填充颜色（绿色） */
 .progress-bar-fill {
   height: 100%;
-  background-color: #07c160; /* 微信绿 */
-  border-radius: 5px;
-  transition: width 0.3s ease; /* 让长度变化有动画，不生硬 */
-}
-
-/* ✅ 检查有没有这段 */
-.urgent-red {
-  color: #ff4d4f; /* 红色 */
-  font-weight: bold;
+  background: linear-gradient(90deg, #07c160 0%, #06ad56 100%);
+  border-radius: 6rpx;
+  transition: width 0.3s ease;
 }

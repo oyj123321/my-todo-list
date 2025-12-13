@@ -1,53 +1,100 @@
 <view class="container">
-  <view class="title">我的待办</view>
-
-  <view class="input-group">
-    <input 
-      class="input" 
-      placeholder="输入要做的事..." 
-      value="{{inputValue}}" 
-      bindinput="onInput" 
-    />
-    
-    <view class="switch-box">
-      <text>紧急</text>
-      <switch type="checkbox" checked="{{isUrgent}}" bindchange="onSwitchChange"/>
-    </view>
-
-    <button class="btn-add" bindtap="addTodo">添加</button>
-    <button 
-      class="btn-ai"
-      size="mini" 
-      type="primary" 
-      bindtap="askAI"
-      style="margin-left: 5px; background-color: #6a00ff;"
-    >✨AI拆解</button>
-  </view>
-
-
-
-  <view class="list-container">
-    <block wx:for="{{todoList}}" wx:key="index">
-      <view 
-        class="list-item {{item.completed ? 'done' : ''}} {{item.isUrgent ? 'urgent-red' : ''}}"
-        bindtap="toggleTodo" 
-        bindlongpress="deleteTodo"
-        data-index="{{index}}"
-      >
-        <text>{{index + 1}}. {{item.name}}</text>
+  <!-- 自定义提示组件 -->
+  <view class="reward-toast {{showReward ? 'show' : ''}}" wx:if="{{rewardInfo}}">
+    <view class="toast-content">
+      <view class="toast-title">{{rewardInfo.title}}</view>
+      <view class="toast-rewards">
+        <view class="reward-item" wx:for="{{rewardInfo.rewards}}" wx:key="index">
+          <text class="reward-icon">{{item.icon}}</text>
+          <text class="reward-text">{{item.text}}</text>
+        </view>
       </view>
-    </block>
+    </view>
   </view>
 
+  <!-- 标题区域 -->
+  <view class="header-section">
+    <view class="title">我的待办</view>
+    <view class="progress-summary" wx:if="{{todoList.length > 0}}">
+      <text class="progress-num">{{finishedCount}}/{{todoList.length}}</text>
+      <text class="progress-label">已完成</text>
+    </view>
+  </view>
+
+  <!-- 输入区域 - 突出主功能 -->
+  <view class="input-section">
+    <view class="input-wrapper">
+      <input 
+        class="input-main" 
+        placeholder="输入要做的事..." 
+        value="{{inputValue}}" 
+        bindinput="onInput"
+        confirm-type="done"
+      />
+      <button class="btn-add-main" bindtap="addTodo">添加</button>
+    </view>
+    
+    <view class="input-options">
+      <view class="switch-box">
+        <text class="switch-label">紧急</text>
+        <switch type="checkbox" checked="{{isUrgent}}" bindchange="onSwitchChange" color="#ff4d4f"/>
+      </view>
+      <button 
+        class="btn-ai-secondary"
+        size="mini" 
+        bindtap="askAI"
+      >
+        <text class="ai-icon">✨</text>
+        <text>AI拆解</text>
+      </button>
+    </view>
+  </view>
+
+  <!-- 进度条（如果有任务） -->
   <view class="progress-box" wx:if="{{todoList.length > 0}}">
-    <view class="progress-text">已完成 {{finishedCount}} / {{todoList.length}}</view>
     <view class="progress-bar-bg">
       <view class="progress-bar-fill" style="width: {{percent}}%;"></view>
     </view>
   </view>
+
+  <!-- 待办列表 - 主要区域 -->
+  <view class="list-container">
+    <block wx:if="{{todoList.length > 0}}">
+      <block wx:for="{{todoList}}" wx:key="index">
+        <view 
+          class="list-item {{item.completed ? 'done' : ''}} {{item.isUrgent ? 'urgent' : ''}}"
+          bindtap="toggleTodo" 
+          bindlongpress="deleteTodo"
+          data-index="{{index}}"
+        >
+          <view class="item-checkbox">
+            <view class="checkbox {{item.completed ? 'checked' : ''}}">
+              <text wx:if="{{item.completed}}" class="checkmark">✓</text>
+            </view>
+          </view>
+          <view class="item-content">
+            <text class="item-text">{{item.name}}</text>
+            <text class="item-urgent-tag" wx:if="{{item.isUrgent && !item.completed}}">紧急</text>
+          </view>
+        </view>
+      </block>
+    </block>
+    <view class="empty-state" wx:else>
+      <text class="empty-icon">📝</text>
+      <text class="empty-text">还没有待办事项</text>
+      <text class="empty-tip">添加你的第一个任务吧～</text>
+    </view>
+  </view>
   
-  <view class="nav-buttons">
-    <button class="btn-mine" bindtap="goToMine">去个人中心</button>
-    <button class="btn-rank" bindtap="goRank">排行榜</button>
+  <!-- 底部导航 - 轻量化设计 -->
+  <view class="nav-footer">
+    <view class="nav-item" bindtap="goToMine">
+      <text class="nav-icon">👤</text>
+      <text class="nav-text">我的</text>
+    </view>
+    <view class="nav-item" bindtap="goRank">
+      <text class="nav-icon">🏆</text>
+      <text class="nav-text">排行榜</text>
+    </view>
   </view>
 </view>
