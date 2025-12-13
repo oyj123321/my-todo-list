@@ -136,17 +136,51 @@ onShow: function () {
           const aiText = res.data.choices[0].message.content;
           const newTasksNames = JSON.parse(aiText);
 
-          // 1. 拿到当前内存里的列表
-          const list = this.data.todoList; 
+          // 🆕 防刷：检查每日任务数量限制
+          const today = new Date();
+          const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+          const todayEnd = todayStart + 24 * 60 * 60 * 1000;
+          
+          const list = this.data.todoList;
+          const todayTasks = list.filter(task => {
+            const createTime = task.createTime || 0;
+            return createTime >= todayStart && createTime < todayEnd;
+          }).length;
+          
+          const MAX_TASKS_PER_DAY = 20; // 每天最多20个任务
+          const remainingSlots = MAX_TASKS_PER_DAY - todayTasks;
+          
+          if (remainingSlots <= 0) {
+            wx.hideLoading();
+            wx.showModal({
+              title: '任务数量已达上限',
+              content: `每天最多只能添加 ${MAX_TASKS_PER_DAY} 个任务\n今天已添加 ${todayTasks} 个任务\n明天再来吧！`,
+              showCancel: false,
+              confirmText: '知道了'
+            });
+            return;
+          }
+          
+          // 如果AI拆解的任务数量超过剩余额度，只添加能添加的部分
+          const tasksToAdd = newTasksNames.slice(0, remainingSlots);
+          if (tasksToAdd.length < newTasksNames.length) {
+            wx.showToast({
+              title: `今日剩余额度${remainingSlots}个，已添加${tasksToAdd.length}个`,
+              icon: 'none',
+              duration: 2000
+            });
+          }
 
+          // 1. 拿到当前内存里的列表
           // 2. 把新任务加进去
-          newTasksNames.forEach(taskName => {
+          tasksToAdd.forEach(taskName => {
             list.push({
               name: taskName,
               completed: false,
               isUrgent: false,
-              createTime: new Date().getTime(),
-              lastCompletedTime: 0 // 🆕 防刷：记录完成时间
+              createTime: Date.now(),
+              hasRewarded: false, // 🆕 防刷：是否已获得经验奖励
+              rewardedTime: 0     // 🆕 防刷：获得奖励的时间
             });
           });
 
@@ -212,13 +246,38 @@ onShow: function () {
       return; 
     }
 
+    // 🆕 防刷：检查每日任务数量限制
+    const today = new Date();
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const todayEnd = todayStart + 24 * 60 * 60 * 1000;
+    
+    const list = this.data.todoList;
+    const todayTasks = list.filter(task => {
+      const createTime = task.createTime || 0;
+      return createTime >= todayStart && createTime < todayEnd;
+    }).length;
+    
+    const MAX_TASKS_PER_DAY = 20; // 每天最多20个任务
+    
+    if (todayTasks >= MAX_TASKS_PER_DAY) {
+      wx.showModal({
+        title: '任务数量已达上限',
+        content: `每天最多只能添加 ${MAX_TASKS_PER_DAY} 个任务\n今天已添加 ${todayTasks} 个任务\n明天再来吧！`,
+        showCancel: false,
+        confirmText: '知道了'
+      });
+      return;
+    }
+
     // C. 打包：把零散的信息封装成一个“对象”(Object)
     // 这就是我们之前说的“档案袋”，以后要加“耗时”也是加在这里
     const newTask = {
       name: content,      // 任务名
       completed: false,   // 默认没做完
       isUrgent: isUrgent, // 记录是否紧急
-      lastCompletedTime: 0 // 🆕 防刷：记录完成时间
+      createTime: Date.now(), // 🆕 创建时间（用于统计每日任务数量）
+      hasRewarded: false, // 🆕 防刷：是否已获得经验奖励
+      rewardedTime: 0     // 🆕 防刷：获得奖励的时间
     };
 
     // D. 排队策略：获取当前列表
@@ -283,29 +342,21 @@ onShow: function () {
     // 取反：如果是 true 变 false，是 false 变 true
     task.completed = !task.completed
     
-    // === 🆕 防刷机制：只有从未完成变成完成时才给经验 ===
-    // 1. 必须是状态从 false 变成 true（从未完成变成完成）
-    // 2. 检查是否在短时间内重复完成（30秒内）
-    // 3. 防止快速切换状态刷经验
-    const now = Date.now()
-    const lastCompletedTime = task.lastCompletedTime || 0
-    const timeSinceLastComplete = now - lastCompletedTime
-    const COOLDOWN_TIME = 30000 // 30秒冷却时间
+    // === 🆕 防刷机制：每个任务只能获得一次经验 ===
+    // 核心逻辑：一旦任务完成并获得经验，标记为已奖励
+    // 即使取消完成再完成，也不会再给经验
     
     if (task.completed && !wasCompleted) {
       // 从未完成变成完成
-      if (timeSinceLastComplete < COOLDOWN_TIME && lastCompletedTime > 0) {
-        // 短时间内重复完成，不给经验
-        wx.showToast({
-          title: '操作过于频繁，请稍后再试',
-          icon: 'none',
-          duration: 2000
-        });
-        // 恢复状态
-        task.completed = false
+      // 检查是否已经获得过经验
+      if (task.hasRewarded) {
+        // 已经获得过经验，不再给经验（允许切换状态，但不给奖励）
+        // 不显示提示，静默处理
       } else {
-        // 正常完成，给经验
-        task.lastCompletedTime = now // 记录完成时间
+        // 第一次完成，给经验并标记
+        task.hasRewarded = true // 标记为已奖励
+        task.rewardedTime = Date.now() // 记录奖励时间
+        
         const result = db.addExp(task.isUrgent);
         
         // 如果升级了，显示升级提示
@@ -332,17 +383,9 @@ onShow: function () {
           });
         }
       }
-    } else if (!task.completed && wasCompleted) {
-      // 从完成变成未完成
-      // 如果是在30秒内取消完成，保留完成时间，防止快速切换刷经验
-      if (timeSinceLastComplete < COOLDOWN_TIME) {
-        // 短时间内取消完成，保留完成时间（防止快速切换）
-        // 这样即使取消完成，也需要等待30秒后才能再次获得经验
-      } else {
-        // 超过30秒后取消完成，清除完成时间（允许重新完成）
-        task.lastCompletedTime = 0
-      }
     }
+    // 注意：取消完成（从完成变成未完成）不需要特殊处理
+    // 因为 hasRewarded 标记会保留，即使取消完成再完成也不会再给经验
     // ======================
     this.setData({
       todoList: list

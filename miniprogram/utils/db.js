@@ -8,11 +8,17 @@ export function saveTodoList(list) {
   wx.setStorageSync('myTodo', list);
 }
 
-export function addTodo(task) {
+// 🆕 获取今日任务数量（用于防刷）
+export function getTodayTasksCount(today) {
   const list = getTodoList();
-  list.push(task);
-  saveTodoList(list);
-  return list;
+  // 统计今天创建的任务数量
+  const todayStart = new Date(today).getTime();
+  const todayEnd = todayStart + 24 * 60 * 60 * 1000;
+  
+  return list.filter(task => {
+    const createTime = task.createTime || 0;
+    return createTime >= todayStart && createTime < todayEnd;
+  }).length;
 }
 
 export function deleteTodo(index) {
