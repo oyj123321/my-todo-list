@@ -145,7 +145,8 @@ onShow: function () {
               name: taskName,
               completed: false,
               isUrgent: false,
-              createTime: new Date().getTime() 
+              createTime: new Date().getTime(),
+              lastCompletedTime: 0 // 🆕 防刷：记录完成时间
             });
           });
 
@@ -216,7 +217,8 @@ onShow: function () {
     const newTask = {
       name: content,      // 任务名
       completed: false,   // 默认没做完
-      isUrgent: isUrgent  // 记录是否紧急
+      isUrgent: isUrgent, // 记录是否紧急
+      lastCompletedTime: 0 // 🆕 防刷：记录完成时间
     };
 
     // D. 排队策略：获取当前列表
@@ -275,36 +277,70 @@ onShow: function () {
   toggleTodo(e) {
     const index = e.currentTarget.dataset.index
     const list = this.data.todoList
+    const task = list[index]
+    const wasCompleted = task.completed
 
     // 取反：如果是 true 变 false，是 false 变 true
-    list[index].completed = !list[index].completed
+    task.completed = !task.completed
     
-    // === 🆕 如果是“变成了完成状态”，就加经验并显示提示 ===
-    if (list[index].completed) {
-      const result = db.addExp(list[index].isUrgent);
-      
-      // 如果升级了，显示升级提示
-      if (result.levelUp) {
-        const coinReward = (result.stats.level - 1) * 10 + 10;
-        const totalCoins = result.coinGain + coinReward;
-        this.showRewardToast({
-          title: '🎉 升级到 Lv.' + result.stats.level + '！',
-          rewards: [
-            { icon: '⭐', text: `+${result.gain} 经验` },
-            { icon: '💰', text: `+${totalCoins} 游戏币` },
-            { icon: '🎁', text: `升级奖励 +${coinReward} 币` }
-          ]
+    // === 🆕 防刷机制：只有从未完成变成完成时才给经验 ===
+    // 1. 必须是状态从 false 变成 true（从未完成变成完成）
+    // 2. 检查是否在短时间内重复完成（30秒内）
+    // 3. 防止快速切换状态刷经验
+    const now = Date.now()
+    const lastCompletedTime = task.lastCompletedTime || 0
+    const timeSinceLastComplete = now - lastCompletedTime
+    const COOLDOWN_TIME = 30000 // 30秒冷却时间
+    
+    if (task.completed && !wasCompleted) {
+      // 从未完成变成完成
+      if (timeSinceLastComplete < COOLDOWN_TIME && lastCompletedTime > 0) {
+        // 短时间内重复完成，不给经验
+        wx.showToast({
+          title: '操作过于频繁，请稍后再试',
+          icon: 'none',
+          duration: 2000
         });
+        // 恢复状态
+        task.completed = false
       } else {
-        // 没升级，显示经验增加提示
-        const urgentText = list[index].isUrgent ? '紧急任务' : '普通任务';
-        this.showRewardToast({
-          title: '✅ ' + urgentText + '完成！',
-          rewards: [
-            { icon: '⭐', text: `+${result.gain} 经验` },
-            { icon: '💰', text: `+${result.coinGain} 游戏币` }
-          ]
-        });
+        // 正常完成，给经验
+        task.lastCompletedTime = now // 记录完成时间
+        const result = db.addExp(task.isUrgent);
+        
+        // 如果升级了，显示升级提示
+        if (result.levelUp) {
+          const coinReward = (result.stats.level - 1) * 10 + 10;
+          const totalCoins = result.coinGain + coinReward;
+          this.showRewardToast({
+            title: '🎉 升级到 Lv.' + result.stats.level + '！',
+            rewards: [
+              { icon: '⭐', text: `+${result.gain} 经验` },
+              { icon: '💰', text: `+${totalCoins} 游戏币` },
+              { icon: '🎁', text: `升级奖励 +${coinReward} 币` }
+            ]
+          });
+        } else {
+          // 没升级，显示经验增加提示
+          const urgentText = task.isUrgent ? '紧急任务' : '普通任务';
+          this.showRewardToast({
+            title: '✅ ' + urgentText + '完成！',
+            rewards: [
+              { icon: '⭐', text: `+${result.gain} 经验` },
+              { icon: '💰', text: `+${result.coinGain} 游戏币` }
+            ]
+          });
+        }
+      }
+    } else if (!task.completed && wasCompleted) {
+      // 从完成变成未完成
+      // 如果是在30秒内取消完成，保留完成时间，防止快速切换刷经验
+      if (timeSinceLastComplete < COOLDOWN_TIME) {
+        // 短时间内取消完成，保留完成时间（防止快速切换）
+        // 这样即使取消完成，也需要等待30秒后才能再次获得经验
+      } else {
+        // 超过30秒后取消完成，清除完成时间（允许重新完成）
+        task.lastCompletedTime = 0
       }
     }
     // ======================
@@ -349,6 +385,6 @@ onShow: function () {
           rewardInfo: null
         });
       }, 300);
-    }, 3000);
+    }, 500);
   }
 })
