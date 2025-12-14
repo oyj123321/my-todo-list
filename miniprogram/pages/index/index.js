@@ -13,25 +13,34 @@ Page({
     showReward: false, // 是否显示奖励提示
     rewardInfo: null   // 奖励信息
   },
-// === 1. 新增：每次打开页面，去缓存读取数据 ===
-onShow: function () {
-  // 这里的 key 必须是你存的时候用的那个，我看你代码里用的是 'myTodo'
-  const list = db.getTodoList();
- 
+  // === 1. 新增：每次打开页面，去缓存读取数据 ===
+  onLoad: function() {
+    console.log('Page onLoad');
+  },
   
-  // 如果仓库里有货，就摆出来
-  if (list && list.length) {
-    this.setData({
-      todoList: list
-    });
-    // ⚠️ 读出来后，立马算一下进度条，不然进度条是空的
-    this.calculateProgress(); 
-  }
-},
+  onShow: function () {
+    console.log('Page onShow');
+    try {
+      // 这里的 key 必须是你存的时候用的那个，我看你代码里用的是 'myTodo'
+      const list = db.getTodoList(); // 确保是数组，避免undefined
+      
+      // 无论是否有数据，都要更新页面状态（确保todoList始终是数组）
+      this.setData({
+        todoList: list
+      });
+      
+      // 计算进度（空数组也会正确处理）
+      this.calculateProgress(); 
+    } catch (e) {
+      console.error('onShow error', e);
+      // 出错时至少保证列表为空，不影响页面显示
+      this.setData({ todoList: [] });
+    }
+  },
   // === 1. 新增：计算进度的函数 ===
   calculateProgress() {
-    const list = this.data.todoList;
-    if (list.length === 0) {
+    const list = this.data.todoList || []; // 确保是数组，避免undefined
+    if (!list || list.length === 0) {
       this.setData({ finishedCount: 0, percent: 0 });
       return;
     }
@@ -280,27 +289,27 @@ onShow: function () {
       rewardedTime: 0     // 🆕 防刷：获得奖励的时间
     };
 
-    // D. 排队策略：获取当前列表
-    const list = this.data.todoList;
+    // D. 排队策略：获取当前列表的副本，避免直接修改 data
+    const newList = [...this.data.todoList];
 
     // --- 关键逻辑教学 ---
     if (isUrgent) {
       // 如果是紧急任务，使用 unshift() 插队到数组最前面
-      list.unshift(newTask); 
+      newList.unshift(newTask); 
     } else {
       // 如果是普通任务，使用 push() 排队到数组最后面
-      list.push(newTask);
+      newList.push(newTask);
     }
 
     // E. 渲染：通知微信更新界面，并重置输入框和开关
     this.setData({
-      todoList: list,     // 更新列表
+      todoList: newList,     // 更新列表
       inputValue: '',     // 清空输入框
       isUrgent: false     // 【体验优化】添加完后，自动把开关关掉
     });
     // === 【一定要补上这一句】 ===
     // 手动加完任务，也要存进保险箱！
-    db.saveTodoList(list);
+    db.saveTodoList(newList);
     // ==========================
     this.calculateProgress();
   },

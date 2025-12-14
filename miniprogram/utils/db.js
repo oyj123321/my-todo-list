@@ -1,7 +1,11 @@
 // utils/db.js
 
 export function getTodoList() {
-  return wx.getStorageSync('myTodo') || [];
+  const list = wx.getStorageSync('myTodo');
+  if (Array.isArray(list)) {
+    return list;
+  }
+  return [];
 }
 
 export function saveTodoList(list) {
