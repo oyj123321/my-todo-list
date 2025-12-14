@@ -12,7 +12,8 @@ export const CONFIG = {
   // 经验奖励
   EXP: {
     URGENT: 20,    // 紧急任务经验
-    NORMAL: 10     // 普通任务经验
+    NORMAL: 10,    // 普通任务经验
+    PER_LEVEL: 100 // 每级所需经验值（等级 * PER_LEVEL）
   },
   
   // 游戏币奖励

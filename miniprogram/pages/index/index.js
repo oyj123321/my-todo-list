@@ -3,7 +3,9 @@ import * as db from '../../utils/db.js';
 import { TaskManager } from '../../utils/taskManager.js';
 import { RewardSystem } from '../../utils/rewardSystem.js';
 import { ProgressCalculator } from '../../utils/progressCalculator.js';
-import { CONFIG } from '../../utils/config.js';
+import { AIService } from '../../utils/aiService.js';
+import { Navigation } from '../../utils/navigation.js';
+import { UIHelper } from '../../utils/uiHelper.js';
 
 Page({
   // --- 1. 数据中心 (Model) ---
@@ -50,142 +52,99 @@ Page({
     });
   },
   // === AI拆解任务（使用模块化） ===
-  askAI() {
+  async askAI() {
     const goal = this.data.inputValue;
     if (!goal) {
-      wx.showToast({ title: '先写个目标呀', icon: 'none' });
+      UIHelper.showError('先写个目标呀');
       return;
     }
 
-    // 权限检查：每月5次免费，VIP无限，超出后10币/次
-    const permission = db.checkAIPermission();
+    // 权限检查
+    const permission = AIService.checkPermission();
     if (!permission.ok) {
-      wx.showModal({
+      const confirmed = await UIHelper.showConfirm({
         title: '使用受限',
         content: permission.message + '，是否前往商城？',
         confirmText: '去商城',
-        cancelText: '取消',
-        success: (res) => {
-          if (res.confirm) {
-            wx.navigateTo({ url: '/pages/shop/shop' });
-          }
-        }
+        cancelText: '取消'
       });
+      if (confirmed) {
+        Navigation.goToShop();
+      }
       return;
     }
 
     // 显示使用提示
-    let usageTip = '';
-    if (permission.method === 'vip') {
-      usageTip = 'VIP用户免费使用';
-    } else if (permission.method === 'free') {
-      usageTip = `免费使用（本月剩余 ${permission.remaining} 次）`;
-    } else if (permission.method === 'coins') {
-      usageTip = `将扣除 ${permission.cost} 游戏币`;
-    }
-    
+    const usageTip = AIService.getUsageTip(permission);
     if (usageTip) {
-      wx.showToast({ title: usageTip, icon: 'none', duration: 1500 });
+      UIHelper.showError(usageTip, 1500);
     }
 
-    // 如果不是VIP且不是免费，扣除游戏币
-    if (permission.method === 'coins') {
-      const result = db.spendCoins(permission.cost);
-      if (!result.ok) {
-        wx.showToast({ title: result.message, icon: 'none' });
-        return;
-      }
+    // 扣除费用
+    const deductResult = AIService.deductCost(permission);
+    if (!deductResult.ok) {
+      UIHelper.showError(deductResult.message);
+      return;
     }
 
-    wx.showLoading({ title: 'AI 思考中...', mask: true });
+    // 调用AI服务
+    UIHelper.showLoading('AI 思考中...');
+    
+    try {
+      const aiResult = await AIService.decomposeTask(goal);
+      UIHelper.hideLoading();
 
-    // ⚠️⚠️⚠️ 你的 DeepSeek Key
-    const MY_API_KEY = "sk-7087e0ee1cd647989442f2470f737f27"; 
-
-    const prompt = `请把目标"${goal}"拆解成2到3个一天内具体的执行步骤并且附上每一个步骤大概花费的时间（如果一天做不完，提示明天大概的任务）。
-    要求：
-    1. 直接返回一个 JSON 字符串数组。
-    2. 不要包含任何 markdown 标记或其他解释性文字。
-    3. 格式示例：["步骤1", "步骤2", "步骤3"]`;
-
-    wx.request({
-      url: 'https://api.deepseek.com/chat/completions',
-      method: 'POST',
-      header: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${MY_API_KEY}` 
-      },
-      data: {
-        model: "deepseek-chat", 
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.7
-      },
-      success: (res) => {
-        if (res.statusCode !== 200) {
-          wx.hideLoading();
+      if (!aiResult.ok) {
+        if (aiResult.message.includes('错误代码')) {
           wx.showModal({
             title: '请求失败',
-            content: `错误代码：${res.statusCode}`,
+            content: aiResult.message,
             showCancel: false
           });
-          return;
+        } else {
+          UIHelper.showError(aiResult.message);
         }
-
-        try {
-          const aiText = res.data.choices[0].message.content;
-          const newTasksNames = JSON.parse(aiText);
-
-          // 使用 TaskManager 批量添加任务
-          const result = TaskManager.batchAddTasks(this.data.todoList, newTasksNames);
-          
-          if (result.message) {
-            wx.hideLoading();
-            wx.showModal({
-              title: '任务数量已达上限',
-              content: result.message,
-              showCancel: false,
-              confirmText: '知道了'
-            });
-            return;
-          }
-          
-          // 如果有部分任务被跳过，提示用户
-          if (result.skippedCount > 0) {
-            wx.showToast({
-              title: result.message || `今日剩余额度不足，已添加${result.addedCount}个`,
-              icon: 'none',
-              duration: 2000
-            });
-          }
-
-          // 更新屏幕
-          this.setData({
-            todoList: result.newList,
-            inputValue: ''
-          });
-
-          // 保存到本地缓存
-          db.saveTodoList(result.newList);
-
-          // 记录AI使用次数
-          db.recordAIUsage();
-
-          wx.showToast({ title: '拆解并存档完成！', icon: 'success' });
-
-        } catch (error) {
-          console.error("解析失败", error);
-          wx.showToast({ title: 'AI 没听懂，重试一下', icon: 'none' });
-        }
-      },
-      fail: (err) => {
-        console.error("网络错误", err);
-        wx.showToast({ title: '网络开小差了', icon: 'none' });
-      },
-      complete: () => {
-        wx.hideLoading();
+        return;
       }
-    });
-    this.calculateProgress();
+
+      // 处理AI返回的任务
+      const result = AIService.processDecomposedTasks(this.data.todoList, aiResult.tasks);
+
+      if (result.message) {
+        wx.showModal({
+          title: '任务数量已达上限',
+          content: result.message,
+          showCancel: false,
+          confirmText: '知道了'
+        });
+        return;
+      }
+
+      // 如果有部分任务被跳过，提示用户
+      if (result.skippedCount > 0) {
+        UIHelper.showError(
+          result.message || `今日剩余额度不足，已添加${result.addedCount}个`,
+          2000
+        );
+      }
+
+      // 更新屏幕
+      this.setData({
+        todoList: result.newList,
+        inputValue: ''
+      });
+
+      // 保存到本地缓存
+      db.saveTodoList(result.newList);
+
+      UIHelper.showSuccess('拆解并存档完成！');
+      this.calculateProgress();
+
+    } catch (error) {
+      UIHelper.hideLoading();
+      console.error("AI拆解失败", error);
+      UIHelper.showError('AI 没听懂，重试一下');
+    }
   },
   // --- 2. 监听输入框 (View -> Logic) ---
   onInput(e) {
@@ -298,7 +257,7 @@ Page({
         const rewardInfo = RewardSystem.generateRewardInfo(rewardResult, task.isUrgent);
         
         // 显示奖励提示
-        this.showRewardToast(rewardInfo);
+        UIHelper.showRewardToast(this, rewardInfo);
       }
       
       // 更新界面
@@ -316,53 +275,12 @@ Page({
     }
   },
 
-// ... 前面是 toggleTodo ...
-
-  // 跳转到个人中心
-  goToMine() {
-    wx.navigateTo({
-      url: '/pages/mine',
-    })
-  },
-
-  // 跳转到排行榜
-  goRank() {
-    wx.navigateTo({
-      url: '/pages/rank/rank',
-    })
-  },
-
-  // === 显示奖励提示 ===
-  showRewardToast(rewardInfo) {
-    this.setData({
-      rewardInfo: rewardInfo,
-      showReward: true
-    });
-    
-    // 3秒后自动隐藏
-    setTimeout(() => {
-      this.setData({
-        showReward: false
-      });
-      // 延迟清除数据，等待动画完成
-      setTimeout(() => {
-        this.setData({
-          rewardInfo: null
-        });
-      }, 300);
-    }, 500);
-  },
-  
   // === 导航函数 ===
   goToMine() {
-    wx.navigateTo({
-      url: '/pages/mine',
-    });
+    Navigation.goToMine();
   },
 
   goRank() {
-    wx.navigateTo({
-      url: '/pages/rank/rank',
-    });
+    Navigation.goRank();
   }
 })

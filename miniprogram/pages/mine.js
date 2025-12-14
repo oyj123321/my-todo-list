@@ -1,4 +1,6 @@
 import * as db from '../utils/db.js';
+import { ProgressCalculator } from '../utils/progressCalculator.js';
+import { CONFIG } from '../utils/config.js';
 
 Page({
   data: {
@@ -20,14 +22,15 @@ Page({
     // 1. 读取英雄数据
     const stats = db.getHeroStats();
     const todoList = db.getTodoList();
-    const total = todoList.length;
-    const pending = todoList.filter(item => !item.completed).length;
-    const todoMessage = pending === 0 ? '恭喜你完成所有待办任务！' : `还有 ${pending} 个未完成`;
     
-    // 2. 算出当前升级需要多少经验 (等级 * 100)
-    const maxExp = stats.level * 100;
+    // 2. 使用 ProgressCalculator 计算任务进度
+    const progress = ProgressCalculator.calculate(todoList);
+    const todoMessage = ProgressCalculator.getCompletionMessage(todoList);
+    
+    // 3. 算出当前升级需要多少经验
+    const maxExp = stats.level * CONFIG.EXP.PER_LEVEL;
 
-    // 3. 🆕 读取用户信息（VIP和游戏币）
+    // 4. 🆕 读取用户信息（VIP和游戏币）
     const userInfo = db.getUserInfo();
     const vipStatus = db.checkVipStatus();
     const aiPermission = db.checkAIPermission();
@@ -42,7 +45,7 @@ Page({
       aiRemaining = 0;
     }
 
-    // 4. 更新数据到界面
+    // 5. 更新数据到界面
     this.setData({
       hero: {
         level: stats.level,
@@ -52,8 +55,8 @@ Page({
         percent: Math.round((stats.exp / maxExp) * 100)
       },
       todoMessage,
-      pendingCount: pending,
-      totalCount: total,
+      pendingCount: progress.totalCount - progress.finishedCount,
+      totalCount: progress.totalCount,
       vipStatus: vipStatus,
       coins: userInfo.coins || 0,
       aiRemaining: aiRemaining

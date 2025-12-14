@@ -1,7 +1,11 @@
-// utils/db.js - 数据访问层
+// utils/db.js - 数据访问层（任务列表和英雄数据）
 
 import { CONFIG } from './config.js';
+import { UserService } from './userService.js';
 
+/**
+ * 任务列表相关
+ */
 export function getTodoList() {
   const list = wx.getStorageSync(CONFIG.STORAGE_KEYS.TODO_LIST);
   if (Array.isArray(list)) {
@@ -14,26 +18,9 @@ export function saveTodoList(list) {
   wx.setStorageSync(CONFIG.STORAGE_KEYS.TODO_LIST, list);
 }
 
-// 🆕 获取今日任务数量（用于防刷）
-export function getTodayTasksCount(today) {
-  const list = getTodoList();
-  // 统计今天创建的任务数量
-  const todayStart = new Date(today).getTime();
-  const todayEnd = todayStart + 24 * 60 * 60 * 1000;
-  
-  return list.filter(task => {
-    const createTime = task.createTime || 0;
-    return createTime >= todayStart && createTime < todayEnd;
-  }).length;
-}
-
-export function deleteTodo(index) {
-  const list = getTodoList();
-  list.splice(index, 1);
-  saveTodoList(list);
-  return list;
-}
-
+/**
+ * 英雄数据相关
+ */
 export function getHeroStats() {
   return wx.getStorageSync(CONFIG.STORAGE_KEYS.HERO_STATS) || { level: 1, exp: 0 };
 }
@@ -42,12 +29,17 @@ export function saveHeroStats(stats) {
   wx.setStorageSync(CONFIG.STORAGE_KEYS.HERO_STATS, stats);
 }
 
+/**
+ * 增加经验值并处理升级逻辑
+ * @param {boolean} isUrgent - 是否紧急任务
+ * @returns {Object} { stats, gain, levelUp, coinGain }
+ */
 export function addExp(isUrgent) {
   let stats = getHeroStats();
   const gain = isUrgent ? CONFIG.EXP.URGENT : CONFIG.EXP.NORMAL;
   stats.exp += gain;
 
-  const need = stats.level * 100;
+  const need = stats.level * CONFIG.EXP.PER_LEVEL;
   let levelUp = false;
   let newLevel = stats.level;
 
@@ -59,13 +51,13 @@ export function addExp(isUrgent) {
     
     // 升级奖励游戏币（使用配置）
     const coinReward = (newLevel - 1) * CONFIG.COINS.LEVEL_UP_INCREMENT + CONFIG.COINS.LEVEL_UP_BASE;
-    addCoins(coinReward);
+    UserService.addCoins(coinReward);
     
     // 检查是否达到指定等级，自动获得永久VIP
     if (newLevel >= CONFIG.AI.VIP_LEVEL) {
-      const userInfo = getUserInfo();
+      const userInfo = UserService.getUserInfo();
       if (!userInfo.isVipPermanent) {
-        setVip(true, true); // 永久VIP
+        UserService.setVip(true, true); // 永久VIP
         wx.showModal({
           title: '🎉 恭喜升级！',
           content: `达到Lv.${newLevel}，自动获得永久VIP会员！`,
@@ -79,248 +71,88 @@ export function addExp(isUrgent) {
 
   // 完成任务奖励游戏币（使用配置）
   const coinGain = isUrgent ? CONFIG.COINS.URGENT : CONFIG.COINS.NORMAL;
-  addCoins(coinGain);
+  UserService.addCoins(coinGain);
 
   return { stats, gain, levelUp, coinGain };
 }
 
-// ---- 用户信息 & VIP & 游戏币系统 ----
+// ===== 向后兼容导出（已迁移到其他模块） =====
+// 这些函数保留是为了向后兼容，内部调用新的服务模块
+// 建议新代码直接使用 UserService 和 RankService
+
+import { UserService } from './userService.js';
+import { RankService } from './rankService.js';
+
+// 用户信息相关（向后兼容）
 export function getUserInfo() {
-  const defaultInfo = {
-    isVip: false,
-    isVipPermanent: false, // 永久VIP
-    vipExpireTime: null,    // VIP到期时间（时间戳）
-    coins: 0,
-    aiUsageCount: 0,        // 本月AI使用次数
-    aiUsageMonth: null,     // 记录使用的月份（用于重置）
-    firstLogin: true        // 是否首次登录（用于送3天VIP）
-  };
-  const stored = wx.getStorageSync(CONFIG.STORAGE_KEYS.USER_INFO);
-  
-  // 判断是否是新用户：没有存储数据（第一次使用小程序）
-  if (!stored) {
-    // 新用户：送VIP体验（使用配置）
-    defaultInfo.isVip = true;
-    defaultInfo.vipExpireTime = Date.now() + CONFIG.VIP.NEW_USER_DAYS * 24 * 60 * 60 * 1000;
-    defaultInfo.firstLogin = false; // 标记已不是首次登录（防止重复送VIP）
-    saveUserInfo(defaultInfo);
-    return defaultInfo;
-  }
-  
-  // 已有数据，合并返回（保留原有数据）
-  return { ...defaultInfo, ...stored };
+  return UserService.getUserInfo();
 }
 
 export function saveUserInfo(info) {
-  wx.setStorageSync(CONFIG.STORAGE_KEYS.USER_INFO, info);
+  UserService.saveUserInfo(info);
 }
 
-// 检查VIP状态（包括到期时间）
 export function checkVipStatus() {
-  const info = getUserInfo();
-  if (info.isVipPermanent) {
-    return { isVip: true, isPermanent: true, expireTime: null };
-  }
-  if (info.isVip && info.vipExpireTime) {
-    const now = Date.now();
-    if (now < info.vipExpireTime) {
-      return { isVip: true, isPermanent: false, expireTime: info.vipExpireTime };
-    } else {
-      // VIP已过期
-      info.isVip = false;
-      info.vipExpireTime = null;
-      saveUserInfo(info);
-      return { isVip: false, isPermanent: false, expireTime: null };
-    }
-  }
-  return { isVip: false, isPermanent: false, expireTime: null };
+  return UserService.checkVipStatus();
 }
 
 export function isVip() {
-  return checkVipStatus().isVip;
+  return UserService.isVip();
 }
 
-// 设置VIP（isPermanent=true为永久VIP）
 export function setVip(isVip, isPermanent = false, days = 0) {
-  const info = getUserInfo();
-  info.isVip = isVip;
-  if (isPermanent) {
-    info.isVipPermanent = true;
-    info.vipExpireTime = null;
-  } else if (isVip && days > 0) {
-    info.vipExpireTime = Date.now() + days * 24 * 60 * 60 * 1000;
-  } else if (!isVip) {
-    info.vipExpireTime = null;
-  }
-  saveUserInfo(info);
-  return info;
+  return UserService.setVip(isVip, isPermanent, days);
 }
 
-// 游戏币系统
+// 游戏币相关（向后兼容）
 export function getCoins() {
-  return getUserInfo().coins || 0;
+  return UserService.getCoins();
 }
 
 export function addCoins(amount) {
-  const info = getUserInfo();
-  info.coins = (info.coins || 0) + amount;
-  saveUserInfo(info);
-  return info.coins;
+  return UserService.addCoins(amount);
 }
 
 export function spendCoins(amount) {
-  const info = getUserInfo();
-  if ((info.coins || 0) < amount) {
-    return { ok: false, message: '游戏币不足' };
-  }
-  info.coins -= amount;
-  saveUserInfo(info);
-  return { ok: true, coins: info.coins };
+  return UserService.spendCoins(amount);
 }
 
-// AI使用次数管理（每月5次免费）
-function getCurrentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${now.getMonth()}`;
-}
-
+// AI使用相关（向后兼容）
 export function getAIUsageCount() {
-  const info = getUserInfo();
-  const currentMonth = getCurrentMonth();
-  
-  // 如果月份变了，重置次数
-  if (info.aiUsageMonth !== currentMonth) {
-    info.aiUsageCount = 0;
-    info.aiUsageMonth = currentMonth;
-    saveUserInfo(info);
-  }
-  
-  return info.aiUsageCount || 0;
+  return UserService.getAIUsageCount();
 }
 
 export function recordAIUsage() {
-  const info = getUserInfo();
-  const currentMonth = getCurrentMonth();
-  
-  if (info.aiUsageMonth !== currentMonth) {
-    info.aiUsageCount = 0;
-    info.aiUsageMonth = currentMonth;
-  }
-  
-  info.aiUsageCount = (info.aiUsageCount || 0) + 1;
-  saveUserInfo(info);
-  return info.aiUsageCount;
+  return UserService.recordAIUsage();
 }
 
-// 检查AI使用权限（使用配置）
 export function checkAIPermission() {
-  const vipStatus = checkVipStatus();
-  const usageCount = getAIUsageCount();
-  const freeLimit = CONFIG.AI.FREE_LIMIT; // 每月免费次数
-  const aiCost = CONFIG.AI.COST_PER_USE;  // 超出后每次费用
-  
-  // VIP用户免费
-  if (vipStatus.isVip) {
-    return { ok: true, method: 'vip', cost: 0, remaining: '无限' };
-  }
-  
-  // 普通用户：检查免费次数
-  if (usageCount < freeLimit) {
-    return { 
-      ok: true, 
-      method: 'free', 
-      cost: 0, 
-      remaining: freeLimit - usageCount 
-    };
-  }
-  
-  // 超出免费次数，检查游戏币
-  const coins = getCoins();
-  if (coins >= aiCost) {
-    return { 
-      ok: true, 
-      method: 'coins', 
-      cost: aiCost, 
-      remaining: 0 
-    };
-  }
-  
-  return { 
-    ok: false, 
-    message: `本月免费次数已用完（${freeLimit}次），需要VIP或${aiCost}游戏币` 
-  };
+  return UserService.checkAIPermission();
 }
 
-// ---- 排行榜 & 好友（本地版 + 云预留） ----
-const mockUsers = [
-  { uid: '1001', nickname: '小红', avatar: 'https://dummyimage.com/80x80/ff9800/ffffff&text=红', level: 4, exp: 10 },
-  { uid: '1002', nickname: '小蓝', avatar: 'https://dummyimage.com/80x80/2196f3/ffffff&text=蓝', level: 3, exp: 50 },
-  { uid: '1003', nickname: '小绿', avatar: 'https://dummyimage.com/80x80/4caf50/ffffff&text=绿', level: 5, exp: 20 }
-];
-
-function sortRank(list) {
-  return list.sort((a, b) => {
-    if (b.level !== a.level) return b.level - a.level;
-    return b.exp - a.exp;
-  });
-}
-
-function getMeWithUid() {
-  const me = getHeroStats();
-  return {
-    uid: 'me',
-    nickname: '我',
-    avatar: 'https://dummyimage.com/80x80/4caf50/ffffff&text=我',
-    level: me.level,
-    exp: me.exp
-  };
-}
-
-// 全局榜（本地模拟），未来可改为云端 orderBy 查询
+// 排行榜和好友相关（向后兼容）
 export function getRankList() {
-  const list = [...mockUsers.map(u => ({ ...u })), getMeWithUid()];
-  return sortRank(list);
+  return RankService.getRankList();
 }
 
-// 好友存储（本地），云端可替换为数据库
 export function getFriends() {
-  return wx.getStorageSync(CONFIG.STORAGE_KEYS.FRIENDS_LIST) || [];
+  return RankService.getFriends();
 }
 
 export function saveFriends(list) {
-  wx.setStorageSync(CONFIG.STORAGE_KEYS.FRIENDS_LIST, list);
+  RankService.saveFriends(list);
 }
 
 export function addFriendByUid(uid) {
-  const trimmed = (uid || '').trim();
-  if (!trimmed) return { ok: false, message: '请输入好友 UID' };
-  const friends = getFriends();
-  if (friends.find(f => f.uid === trimmed)) {
-    return { ok: false, message: '已在好友列表中' };
-  }
-  if (trimmed === 'me') {
-    return { ok: false, message: '不能添加自己为好友' };
-  }
-  const user = mockUsers.find(u => u.uid === trimmed);
-  if (!user) {
-    return { ok: false, message: '未找到该 UID（本地模拟）' };
-  }
-  friends.push(user);
-  saveFriends(friends);
-  return { ok: true, list: friends };
+  return RankService.addFriendByUid(uid);
 }
 
 export function removeFriend(uid) {
-  const friends = getFriends().filter(f => f.uid !== uid);
-  saveFriends(friends);
-  return friends;
+  return RankService.removeFriend(uid);
 }
 
-// 好友榜：好友 + 自己
 export function getFriendRankList() {
-  const friends = getFriends();
-  const list = [...friends.map(f => ({ ...f })), getMeWithUid()];
-  return sortRank(list);
+  return RankService.getFriendRankList();
 }
 
 // ---- 云端预留示例 ----
