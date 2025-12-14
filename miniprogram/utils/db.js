@@ -1,7 +1,9 @@
-// utils/db.js
+// utils/db.js - 数据访问层
+
+import { CONFIG } from './config.js';
 
 export function getTodoList() {
-  const list = wx.getStorageSync('myTodo');
+  const list = wx.getStorageSync(CONFIG.STORAGE_KEYS.TODO_LIST);
   if (Array.isArray(list)) {
     return list;
   }
@@ -9,7 +11,7 @@ export function getTodoList() {
 }
 
 export function saveTodoList(list) {
-  wx.setStorageSync('myTodo', list);
+  wx.setStorageSync(CONFIG.STORAGE_KEYS.TODO_LIST, list);
 }
 
 // 🆕 获取今日任务数量（用于防刷）
@@ -33,16 +35,16 @@ export function deleteTodo(index) {
 }
 
 export function getHeroStats() {
-  return wx.getStorageSync('hero_stats') || { level: 1, exp: 0 };
+  return wx.getStorageSync(CONFIG.STORAGE_KEYS.HERO_STATS) || { level: 1, exp: 0 };
 }
 
 export function saveHeroStats(stats) {
-  wx.setStorageSync('hero_stats', stats);
+  wx.setStorageSync(CONFIG.STORAGE_KEYS.HERO_STATS, stats);
 }
 
 export function addExp(isUrgent) {
   let stats = getHeroStats();
-  const gain = isUrgent ? 20 : 10;
+  const gain = isUrgent ? CONFIG.EXP.URGENT : CONFIG.EXP.NORMAL;
   stats.exp += gain;
 
   const need = stats.level * 100;
@@ -55,12 +57,12 @@ export function addExp(isUrgent) {
     newLevel = stats.level;
     levelUp = true;
     
-    // 🆕 升级奖励游戏币（Lv.2奖励20币，每级递增10币）
-    const coinReward = (newLevel - 1) * 10 + 10;
+    // 升级奖励游戏币（使用配置）
+    const coinReward = (newLevel - 1) * CONFIG.COINS.LEVEL_UP_INCREMENT + CONFIG.COINS.LEVEL_UP_BASE;
     addCoins(coinReward);
     
-    // 🆕 检查是否达到Lv.10，自动获得永久VIP
-    if (newLevel >= 10) {
+    // 检查是否达到指定等级，自动获得永久VIP
+    if (newLevel >= CONFIG.AI.VIP_LEVEL) {
       const userInfo = getUserInfo();
       if (!userInfo.isVipPermanent) {
         setVip(true, true); // 永久VIP
@@ -75,8 +77,8 @@ export function addExp(isUrgent) {
 
   saveHeroStats(stats);
 
-  // 🆕 完成任务奖励游戏币（紧急5币，普通3币）
-  const coinGain = isUrgent ? 5 : 3;
+  // 完成任务奖励游戏币（使用配置）
+  const coinGain = isUrgent ? CONFIG.COINS.URGENT : CONFIG.COINS.NORMAL;
   addCoins(coinGain);
 
   return { stats, gain, levelUp, coinGain };
@@ -93,13 +95,13 @@ export function getUserInfo() {
     aiUsageMonth: null,     // 记录使用的月份（用于重置）
     firstLogin: true        // 是否首次登录（用于送3天VIP）
   };
-  const stored = wx.getStorageSync('user_info');
+  const stored = wx.getStorageSync(CONFIG.STORAGE_KEYS.USER_INFO);
   
-  // 🆕 判断是否是新用户：没有存储数据（第一次使用小程序）
+  // 判断是否是新用户：没有存储数据（第一次使用小程序）
   if (!stored) {
-    // 🆕 新用户：送3天VIP体验
+    // 新用户：送VIP体验（使用配置）
     defaultInfo.isVip = true;
-    defaultInfo.vipExpireTime = Date.now() + 3 * 24 * 60 * 60 * 1000; // 3天后
+    defaultInfo.vipExpireTime = Date.now() + CONFIG.VIP.NEW_USER_DAYS * 24 * 60 * 60 * 1000;
     defaultInfo.firstLogin = false; // 标记已不是首次登录（防止重复送VIP）
     saveUserInfo(defaultInfo);
     return defaultInfo;
@@ -110,7 +112,7 @@ export function getUserInfo() {
 }
 
 export function saveUserInfo(info) {
-  wx.setStorageSync('user_info', info);
+  wx.setStorageSync(CONFIG.STORAGE_KEYS.USER_INFO, info);
 }
 
 // 检查VIP状态（包括到期时间）
@@ -210,12 +212,12 @@ export function recordAIUsage() {
   return info.aiUsageCount;
 }
 
-// 检查AI使用权限（每月5次免费，VIP无限，否则10币/次）
+// 检查AI使用权限（使用配置）
 export function checkAIPermission() {
   const vipStatus = checkVipStatus();
   const usageCount = getAIUsageCount();
-  const freeLimit = 5; // 每月5次免费
-  const aiCost = 10;   // 超出后每次10币
+  const freeLimit = CONFIG.AI.FREE_LIMIT; // 每月免费次数
+  const aiCost = CONFIG.AI.COST_PER_USE;  // 超出后每次费用
   
   // VIP用户免费
   if (vipStatus.isVip) {
@@ -282,11 +284,11 @@ export function getRankList() {
 
 // 好友存储（本地），云端可替换为数据库
 export function getFriends() {
-  return wx.getStorageSync('friends_list') || [];
+  return wx.getStorageSync(CONFIG.STORAGE_KEYS.FRIENDS_LIST) || [];
 }
 
 export function saveFriends(list) {
-  wx.setStorageSync('friends_list', list);
+  wx.setStorageSync(CONFIG.STORAGE_KEYS.FRIENDS_LIST, list);
 }
 
 export function addFriendByUid(uid) {

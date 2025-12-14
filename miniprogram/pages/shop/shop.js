@@ -1,4 +1,5 @@
 import * as db from '../../utils/db.js';
+import { CONFIG } from '../../utils/config.js';
 
 Page({
   data: {
@@ -10,28 +11,49 @@ Page({
         id: 'vip_permanent',
         name: '永久VIP会员',
         desc: '永久解锁AI拆解等高级功能',
-        price: 150,
+        price: CONFIG.VIP.PERMANENT_PRICE,
         type: 'vip_permanent',
         icon: '👑',
         days: '永久'
       },
       {
         id: 'vip_30days',
-        name: 'VIP会员（30天）',
-        desc: '30天VIP会员，享受高级功能',
-        price: 50,
+        name: `VIP会员（${CONFIG.VIP.MONTHLY_DAYS}天）`,
+        desc: `${CONFIG.VIP.MONTHLY_DAYS}天VIP会员，享受高级功能`,
+        price: CONFIG.VIP.MONTHLY_PRICE,
         type: 'vip_30days',
         icon: '⭐',
-        days: 30
+        days: CONFIG.VIP.MONTHLY_DAYS
       }
     ],
-    // 🆕 充值选项（1元=1游戏币）
-    rechargeOptions: [
-      { amount: 10, coins: 10, bonus: 0, desc: '10元充值' },
-      { amount: 50, coins: 50, bonus: 5, desc: '50元充值，送5币' },
-      { amount: 100, coins: 100, bonus: 15, desc: '100元充值，送15币' },
-      { amount: 200, coins: 200, bonus: 40, desc: '200元充值，送40币' }
-    ]
+    // 充值选项（使用配置）
+    rechargeOptions: []
+  },
+  
+  onLoad() {
+    // 根据配置生成充值选项
+    const rechargeOptions = [];
+    for (const [amount, bonus] of Object.entries(CONFIG.RECHARGE.BONUS)) {
+      rechargeOptions.push({
+        amount: parseInt(amount),
+        coins: parseInt(amount) * CONFIG.RECHARGE.RATE,
+        bonus: bonus,
+        desc: `${amount}元充值${bonus > 0 ? `，送${bonus}币` : ''}`
+      });
+    }
+    // 添加没有赠送的选项（如10元）
+    if (!rechargeOptions.find(opt => opt.amount === 10)) {
+      rechargeOptions.push({
+        amount: 10,
+        coins: 10 * CONFIG.RECHARGE.RATE,
+        bonus: 0,
+        desc: '10元充值'
+      });
+    }
+    // 按金额排序
+    rechargeOptions.sort((a, b) => a.amount - b.amount);
+    
+    this.setData({ rechargeOptions });
   },
 
   onShow() {
@@ -76,8 +98,8 @@ Page({
           }
         });
       } else {
-        db.setVip(true, false, product.days); // 30天VIP
-        const expireDate = new Date(Date.now() + product.days * 24 * 60 * 60 * 1000);
+        db.setVip(true, false, CONFIG.VIP.MONTHLY_DAYS); // 月度VIP
+        const expireDate = new Date(Date.now() + CONFIG.VIP.MONTHLY_DAYS * 24 * 60 * 60 * 1000);
         wx.showModal({
           title: '购买成功',
           content: `恭喜成为VIP会员！有效期至 ${expireDate.getMonth() + 1}月${expireDate.getDate()}日`,
