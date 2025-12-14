@@ -46,15 +46,15 @@ export class AIService {
   static async decomposeTask(goal) {
     return new Promise((resolve, reject) => {
       wx.request({
-        url: this.API_URL,
+        url: AIService.API_URL,
         method: 'POST',
         header: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.API_KEY}`
+          'Authorization': `Bearer ${AIService.API_KEY}`
         },
         data: {
           model: "deepseek-chat",
-          messages: [{ role: "user", content: this.generatePrompt(goal) }],
+          messages: [{ role: "user", content: AIService.generatePrompt(goal) }],
           temperature: 0.7
         },
         success: (res) => {

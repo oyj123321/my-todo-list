@@ -30,7 +30,7 @@ export class UserService {
       defaultInfo.isVip = true;
       defaultInfo.vipExpireTime = Date.now() + CONFIG.VIP.NEW_USER_DAYS * 24 * 60 * 60 * 1000;
       defaultInfo.firstLogin = false;
-      this.saveUserInfo(defaultInfo);
+      UserService.saveUserInfo(defaultInfo);
       return defaultInfo;
     }
     

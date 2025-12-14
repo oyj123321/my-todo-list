@@ -80,7 +80,6 @@ export function addExp(isUrgent) {
 // 这些函数保留是为了向后兼容，内部调用新的服务模块
 // 建议新代码直接使用 UserService 和 RankService
 
-import { UserService } from './userService.js';
 import { RankService } from './rankService.js';
 
 // 用户信息相关（向后兼容）
