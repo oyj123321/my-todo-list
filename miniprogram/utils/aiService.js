@@ -5,16 +5,35 @@ import { TaskManager } from './taskManager.js';
 import { UserService } from './userService.js';
 import { CONFIG } from './config.js';
 
+// 导入敏感配置
+// 注意：需要先根据 config.secret.example.js 创建 config.secret.js 文件
+// config.secret.js 已被 .gitignore 排除，不会被提交到代码仓库
+import { SECRET_CONFIG } from './config.secret.js';
+
 /**
  * AI服务类
  * 处理AI任务拆解相关的所有逻辑
  */
 export class AIService {
   /**
-   * DeepSeek API Key（应该从配置文件或环境变量读取）
-   * TODO: 上架后应该使用云函数调用，避免暴露API Key
+   * DeepSeek API Key（从配置文件读取）
+   * 配置文件：config.secret.js（已被 .gitignore 排除）
+   * 
+   * 安全提示：
+   * 1. 生产环境建议使用云函数调用，避免在前端暴露 API Key
+   * 2. 如果必须在前端使用，请确保配置正确的域名白名单和调用频率限制
+   * 3. 请勿将 config.secret.js 提交到版本控制系统
    */
-  static API_KEY = "sk-7087e0ee1cd647989442f2470f737f27";
+  static get API_KEY() {
+    const key = SECRET_CONFIG?.DEEPSEEK_API_KEY;
+    if (!key || key === 'your-deepseek-api-key-here') {
+      console.error('错误：未配置 DEEPSEEK_API_KEY');
+      console.error('请复制 config.secret.example.js 为 config.secret.js 并填入真实的 API Key');
+      return '';
+    }
+    return key;
+  }
+  
   static API_URL = 'https://api.deepseek.com/chat/completions';
 
   /**
